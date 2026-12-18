@@ -57,6 +57,47 @@ public sealed class EncryptorRoundTripTests
     }
 
     [Fact]
+    public void Decrypt_InvalidIvLength_ThrowsLicenseDecryptionException()
+    {
+        using var rsa = RSA.Create(2048);
+        var encryptor = new BouncyCastleLicenseEncryptor();
+        var validEnvelope = encryptor.Encrypt("""{"k":"v"}""", rsa);
+        var root = ParseEnvelope(validEnvelope);
+        var invalidIvEnvelope = Convert.ToBase64String(
+            Encoding.UTF8.GetBytes(
+                $$"""{"data":"{{root.GetProperty("data").GetString()}}","key":"{{root.GetProperty("key").GetString()}}","iv":"AQ=="}"""));
+
+        Assert.Throws<LicenseDecryptionException>(() => encryptor.Decrypt(invalidIvEnvelope, rsa));
+    }
+
+    [Fact]
+    public void Decrypt_WithWrongPublicKey_ThrowsLicenseDecryptionException()
+    {
+        using var rsa = RSA.Create(2048);
+        using var otherRsa = RSA.Create(2048);
+        var encryptor = new BouncyCastleLicenseEncryptor();
+        var envelope = encryptor.Encrypt("""{"hello":"world"}""", rsa);
+
+        Assert.Throws<LicenseDecryptionException>(() => encryptor.Decrypt(envelope, otherRsa));
+    }
+
+    [Fact]
+    public void Decrypt_InvalidPadding_ThrowsLicenseDecryptionException()
+    {
+        using var rsa = RSA.Create(2048);
+        var encryptor = new BouncyCastleLicenseEncryptor();
+        var envelope = encryptor.Encrypt("""{"message":"padding"}""", rsa);
+        var root = ParseEnvelope(envelope);
+        var ciphertext = Convert.FromBase64String(root.GetProperty("data").GetString()!);
+        ciphertext[^1] ^= 0x01;
+        var invalidPaddingEnvelope = Convert.ToBase64String(
+            Encoding.UTF8.GetBytes(
+                $$"""{"data":"{{Convert.ToBase64String(ciphertext)}}","key":"{{root.GetProperty("key").GetString()}}","iv":"{{root.GetProperty("iv").GetString()}}"}"""));
+
+        Assert.Throws<LicenseDecryptionException>(() => encryptor.Decrypt(invalidPaddingEnvelope, rsa));
+    }
+
+    [Fact]
     public void Decrypt_TamperedCiphertext_ThrowsLicenseDecryptionException()
     {
         using var rsa = RSA.Create(2048);
@@ -83,5 +124,12 @@ public sealed class EncryptorRoundTripTests
         var encryptor = new BouncyCastleLicenseEncryptor();
 
         Assert.Throws<LicenseKeyException>(() => encryptor.Encrypt("plaintext", publicOnly));
+    }
+
+    private static JsonElement ParseEnvelope(string envelopeBase64)
+    {
+        var envelopeJson = Convert.FromBase64String(envelopeBase64);
+        using var document = JsonDocument.Parse(envelopeJson);
+        return document.RootElement.Clone();
     }
 }

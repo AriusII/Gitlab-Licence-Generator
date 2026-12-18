@@ -36,8 +36,8 @@ public sealed class LicenseGenerationOptions
     public string PrivateKeyPath { get; set; } = "keys/private.key";
 
     /// <summary>
-    ///     RSA keys are generated automatically on first run when missing at the configured paths; set true to force a
-    ///     fresh pair even if one already exists.
+    ///     RSA keys are generated automatically only when both key files are missing. If one or both files already
+    ///     exist, generation is blocked so existing key material is never overwritten or deleted automatically.
     /// </summary>
     public bool RegenerateKeys { get; set; }
 
