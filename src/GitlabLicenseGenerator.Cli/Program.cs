@@ -1,8 +1,4 @@
-using GitlabLicenseGenerator.Cli;
-using GitlabLicenseGenerator.Core.Licensing;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
+using GitlabLicenseGenerator.Core.Licensing.Configuration;
 
 var builder = Host.CreateApplicationBuilder();
 builder.Logging.ClearProviders();
