@@ -24,7 +24,7 @@ public sealed class LicenseFactoryTests
     {
         var license = LicenseFactory.Create(new LicenseGenerationOptions());
 
-        foreach (var feature in LicenseFeatureCatalog.UltimateFeatures)
+        foreach (var feature in LicenseFeatureCatalog.FeaturesForPlan(LicensePlanCatalog.Ultimate))
             Assert.True(license.Restrictions!.FeatureUserCounts.ContainsKey(feature));
     }
 
@@ -33,11 +33,21 @@ public sealed class LicenseFactoryTests
     {
         var license = LicenseFactory.Create(new LicenseGenerationOptions { IncludeAddOns = true, UserCount = 42 });
 
-        foreach (var addOn in LicenseAddOnCatalog.AllAddOns)
+        foreach (var addOn in LicenseAddOnCatalog.AllAddOnProducts)
         {
             Assert.True(license.Restrictions!.AddOnProducts.ContainsKey(addOn));
             Assert.Equal(42, license.Restrictions.AddOnProducts[addOn][0].Quantity);
         }
+    }
+
+    [Fact]
+    public void Create_PremiumPlan_DoesNotInjectUltimateOnlyFeatures()
+    {
+        var license = LicenseFactory.Create(new LicenseGenerationOptions { Plan = "premium" });
+
+        Assert.Equal("premium", license.Restrictions!.Plan);
+        Assert.Contains("github_continuous_sync", license.Restrictions.FeatureUserCounts.Keys);
+        Assert.DoesNotContain("skillguard", license.Restrictions.FeatureUserCounts.Keys);
     }
 
     [Fact]

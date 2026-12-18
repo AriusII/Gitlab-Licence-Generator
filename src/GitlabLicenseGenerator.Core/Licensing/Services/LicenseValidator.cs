@@ -22,6 +22,9 @@ public static class LicenseValidator
         if (license is { CloudLicensingEnabled: false, OfflineCloudLicensingEnabled: true })
             errors.Add("offline_cloud_licensing_enabled cannot be true unless cloud_licensing_enabled is also true");
 
+        if (license.Restrictions is { } restrictions && !LicensePlanCatalog.AllPlans.Contains(restrictions.Plan))
+            errors.Add("restrictions.plan must be one of starter, premium, ultimate");
+
         return errors;
     }
 

@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace GitlabLicenseGenerator.Core.Licensing;
 
 /// <summary>
@@ -43,6 +45,12 @@ public sealed class License
     public bool TemporaryExtension { get; set; }
 
     public LicenseRestrictions? Restrictions { get; set; }
+
+    /// <summary>
+    ///     Unknown top-level JSON fields preserved during read/write round-trips so newer GitLab license
+    ///     attributes survive even before this model learns them explicitly.
+    /// </summary>
+    public Dictionary<string, JsonElement> UnknownFields { get; } = new(StringComparer.Ordinal);
 
     public bool WillExpire => ExpiresAt is not null;
     public bool WillNotifyAdmins => NotifyAdminsAt is not null;

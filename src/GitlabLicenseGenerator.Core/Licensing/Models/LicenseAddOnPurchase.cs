@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace GitlabLicenseGenerator.Core.Licensing;
 
 /// <summary>
@@ -8,13 +10,15 @@ namespace GitlabLicenseGenerator.Core.Licensing;
 /// </summary>
 public sealed class LicenseAddOnPurchase
 {
-    public required int Quantity { get; set; }
+    public int Quantity { get; set; }
 
-    public required DateOnly StartedOn { get; set; }
+    public DateOnly? StartedOn { get; set; }
 
-    public required DateOnly ExpiresOn { get; set; }
+    public DateOnly? ExpiresOn { get; set; }
 
     public string? PurchaseXid { get; set; }
 
     public bool Trial { get; set; }
+
+    public Dictionary<string, JsonElement> UnknownFields { get; } = new(StringComparer.Ordinal);
 }

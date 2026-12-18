@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace GitlabLicenseGenerator.Core.Licensing;
 
 /// <summary>
@@ -11,6 +13,15 @@ public sealed class LicenseRestrictions
     public required string Plan { get; set; }
 
     public required int ActiveUserCount { get; set; }
+
+    public string? Id { get; set; }
+    public int? PreviousUserCount { get; set; }
+    public int? TrueupQuantity { get; set; }
+    public DateOnly? TrueupFrom { get; set; }
+    public DateOnly? TrueupTo { get; set; }
+    public int? TrueupPeriodSeatCount { get; set; }
+    public string? SubscriptionId { get; set; }
+    public string? SubscriptionName { get; set; }
 
     public Dictionary<string, int> FeatureUserCounts { get; init; } = new(StringComparer.Ordinal);
 
@@ -36,6 +47,8 @@ public sealed class LicenseRestrictions
     ///     license" (License.CloudLicensingEnabled and License.OfflineCloudLicensingEnabled both true).
     /// </summary>
     public Dictionary<string, List<LicenseAddOnPurchase>> AddOnProducts { get; init; } = new(StringComparer.Ordinal);
+
+    public Dictionary<string, JsonElement> UnknownFields { get; } = new(StringComparer.Ordinal);
 
     /// <summary>
     ///     Mirrors GitLab's own restrictions-count check (used by License.Restricted) — Plan and

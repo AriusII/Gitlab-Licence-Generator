@@ -198,6 +198,79 @@ public sealed class LicenseJsonConverterTests
     }
 
     [Fact]
+    public void Read_UnknownFields_ArePreservedAcrossRoundTrip()
+    {
+        const string json = """
+                            {
+                              "version": 1,
+                              "licensee": {"Name": "Ada"},
+                              "issued_at": "1976-04-01",
+                              "cloud_licensing_enabled": true,
+                              "custom_top_level": {"alpha": 1},
+                              "restrictions": {
+                                "plan": "ultimate",
+                                "active_user_count": 1,
+                                "custom_restriction": "x",
+                                "add_on_products": {
+                                  "duo_pro": [
+                                    {
+                                      "quantity": 1,
+                                      "started_on": "2020-01-01",
+                                      "expires_on": "2099-01-01",
+                                      "custom_purchase": true
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                            """;
+
+        var parsed = JsonSerializer.Deserialize<License>(json, LicenseJsonOptions.Default)!;
+        var roundTrip = JsonSerializer.Deserialize<License>(LicenseCodec.ToJson(parsed), LicenseJsonOptions.Default)!;
+
+        Assert.True(roundTrip.UnknownFields.ContainsKey("custom_top_level"));
+        Assert.True(roundTrip.Restrictions!.UnknownFields.ContainsKey("custom_restriction"));
+        Assert.True(roundTrip.Restrictions.AddOnProducts["duo_pro"][0].UnknownFields.ContainsKey("custom_purchase"));
+    }
+
+    [Fact]
+    public void Read_RestrictionsKnownFields_AreMapped()
+    {
+        const string json = """
+                            {
+                              "version": 1,
+                              "licensee": {"Name": "Ada"},
+                              "issued_at": "1976-04-01",
+                              "cloud_licensing_enabled": true,
+                              "restrictions": {
+                                "plan": "ultimate",
+                                "active_user_count": 5,
+                                "id": "lic-123",
+                                "previous_user_count": 4,
+                                "trueup_quantity": 2,
+                                "trueup_from": "2024-01-01",
+                                "trueup_to": "2024-12-31",
+                                "trueup_period_seat_count": 3,
+                                "subscription_id": "sub-1",
+                                "subscription_name": "Acme"
+                              }
+                            }
+                            """;
+
+        var parsed = JsonSerializer.Deserialize<License>(json, LicenseJsonOptions.Default)!;
+        var restrictions = parsed.Restrictions!;
+
+        Assert.Equal("lic-123", restrictions.Id);
+        Assert.Equal(4, restrictions.PreviousUserCount);
+        Assert.Equal(2, restrictions.TrueupQuantity);
+        Assert.Equal(new DateOnly(2024, 1, 1), restrictions.TrueupFrom);
+        Assert.Equal(new DateOnly(2024, 12, 31), restrictions.TrueupTo);
+        Assert.Equal(3, restrictions.TrueupPeriodSeatCount);
+        Assert.Equal("sub-1", restrictions.SubscriptionId);
+        Assert.Equal("Acme", restrictions.SubscriptionName);
+    }
+
+    [Fact]
     public void Read_MalformedDateString_IsSilentlyDroppedNotThrown()
     {
         const string json = """

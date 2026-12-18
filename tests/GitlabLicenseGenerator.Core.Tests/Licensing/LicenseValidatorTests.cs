@@ -91,4 +91,17 @@ public sealed class LicenseValidatorTests
         var exception = Assert.Throws<LicenseValidationException>(() => LicenseValidator.ValidateOrThrow(license));
         Assert.NotEmpty(exception.Errors);
     }
+
+    [Fact]
+    public void Validate_InvalidPlan_IsInvalid()
+    {
+        var license = ValidLicense();
+        license.Restrictions = new LicenseRestrictions
+        {
+            Plan = "unknown",
+            ActiveUserCount = 1
+        };
+
+        Assert.False(LicenseValidator.IsValid(license));
+    }
 }

@@ -7,13 +7,33 @@ namespace GitlabLicenseGenerator.Core.Licensing;
 /// <summary>
 ///     Hand-written converter for GitLab's license JSON shape, because the schema has cross-field
 ///     conditional rules plain JsonPropertyName / JsonIgnoreCondition attributes cannot express —
-///     most notably that `last_synced_at` is emitted only when `next_sync_at` is present, NOT
-///     when `last_synced_at` itself is present.
+///     most notably that `last_synced_at` is emitted only when `next_sync_at` is present, not when
+///     `last_synced_at` itself is present.
 /// </summary>
 public sealed class LicenseJsonConverter : JsonConverter<License>
 {
     private const string DateFormat = "yyyy-MM-dd";
     private const string DateTimeFormat = "yyyy-MM-ddTHH:mm:sszzz";
+
+    private static readonly IReadOnlySet<string> KnownLicenseFields = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "version", "licensee", "issued_at", "expires_at", "notify_admins_at", "notify_users_at", "block_changes_at",
+        "next_sync_at", "last_synced_at", "activated_at", "cloud_licensing_enabled", "offline_cloud_licensing_enabled",
+        "auto_renew_enabled", "seat_reconciliation_enabled", "operational_metrics_enabled", "contract_overages_allowed",
+        "generated_from_customers_dot", "generated_from_cancellation", "temporary_extension", "restrictions"
+    };
+
+    private static readonly IReadOnlySet<string> KnownRestrictionFields = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "plan", "active_user_count", "id", "previous_user_count", "trueup_quantity", "trueup_from", "trueup_to",
+        "trueup_period_seat_count", "subscription_id", "subscription_name", "trial", "reconciliation_completed",
+        "add_ons", "add_on_products"
+    };
+
+    private static readonly IReadOnlySet<string> KnownAddOnPurchaseFields = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "quantity", "started_on", "expires_on", "purchase_xid", "trial"
+    };
 
     public override void Write(Utf8JsonWriter writer, License value, JsonSerializerOptions options)
     {
@@ -24,7 +44,6 @@ public sealed class LicenseJsonConverter : JsonConverter<License>
         writer.WritePropertyName("licensee");
         JsonSerializer.Serialize(writer, value.Licensee, options);
 
-        // `issued_at` is the legacy JSON name GitLab uses for starts_at.
         if (value.StartsAt is { } startsAt)
             writer.WriteString("issued_at", startsAt.ToString(DateFormat, CultureInfo.InvariantCulture));
 
@@ -43,8 +62,6 @@ public sealed class LicenseJsonConverter : JsonConverter<License>
             writer.WriteString("block_changes_at",
                 value.BlockChangesAt!.Value.ToString(DateFormat, CultureInfo.InvariantCulture));
 
-        // Both fields below are gated on WillSync (next_sync_at presence) — not on last_synced_at's own
-        // presence. This is an exact, easy-to-regress quirk of GitLab's own license JSON serialization.
         if (value.WillSync)
         {
             writer.WriteString("next_sync_at",
@@ -74,6 +91,8 @@ public sealed class LicenseJsonConverter : JsonConverter<License>
             WriteRestrictions(writer, value.Restrictions!);
         }
 
+        WriteUnknownFields(writer, value.UnknownFields, KnownLicenseFields);
+
         writer.WriteEndObject();
     }
 
@@ -82,6 +101,30 @@ public sealed class LicenseJsonConverter : JsonConverter<License>
         writer.WriteStartObject();
         writer.WriteString("plan", restrictions.Plan);
         writer.WriteNumber("active_user_count", restrictions.ActiveUserCount);
+        if (restrictions.Id is { } id)
+            writer.WriteString("id", id);
+
+        if (restrictions.PreviousUserCount is { } previousUserCount)
+            writer.WriteNumber("previous_user_count", previousUserCount);
+
+        if (restrictions.TrueupQuantity is { } trueupQuantity)
+            writer.WriteNumber("trueup_quantity", trueupQuantity);
+
+        if (restrictions.TrueupFrom is { } trueupFrom)
+            writer.WriteString("trueup_from", trueupFrom.ToString(DateFormat, CultureInfo.InvariantCulture));
+
+        if (restrictions.TrueupTo is { } trueupTo)
+            writer.WriteString("trueup_to", trueupTo.ToString(DateFormat, CultureInfo.InvariantCulture));
+
+        if (restrictions.TrueupPeriodSeatCount is { } trueupPeriodSeatCount)
+            writer.WriteNumber("trueup_period_seat_count", trueupPeriodSeatCount);
+
+        if (restrictions.SubscriptionId is { } subscriptionId)
+            writer.WriteString("subscription_id", subscriptionId);
+
+        if (restrictions.SubscriptionName is { } subscriptionName)
+            writer.WriteString("subscription_name", subscriptionName);
+
         writer.WriteBoolean("trial", restrictions.Trial);
         writer.WriteBoolean("reconciliation_completed", restrictions.ReconciliationCompleted);
 
@@ -89,8 +132,8 @@ public sealed class LicenseJsonConverter : JsonConverter<License>
         {
             writer.WritePropertyName("add_ons");
             writer.WriteStartObject();
-            foreach (var (name, count) in restrictions.AddOns) writer.WriteNumber(name, count);
-
+            foreach (var (name, count) in restrictions.AddOns)
+                writer.WriteNumber(name, count);
             writer.WriteEndObject();
         }
 
@@ -106,13 +149,14 @@ public sealed class LicenseJsonConverter : JsonConverter<License>
                 {
                     writer.WriteStartObject();
                     writer.WriteNumber("quantity", purchase.Quantity);
-                    writer.WriteString("started_on",
-                        purchase.StartedOn.ToString(DateFormat, CultureInfo.InvariantCulture));
-                    writer.WriteString("expires_on",
-                        purchase.ExpiresOn.ToString(DateFormat, CultureInfo.InvariantCulture));
-                    if (purchase.PurchaseXid is { } purchaseXid) writer.WriteString("purchase_xid", purchaseXid);
-
+                    if (purchase.StartedOn is { } startedOn)
+                        writer.WriteString("started_on", startedOn.ToString(DateFormat, CultureInfo.InvariantCulture));
+                    if (purchase.ExpiresOn is { } expiresOn)
+                        writer.WriteString("expires_on", expiresOn.ToString(DateFormat, CultureInfo.InvariantCulture));
+                    if (purchase.PurchaseXid is { } purchaseXid)
+                        writer.WriteString("purchase_xid", purchaseXid);
                     writer.WriteBoolean("trial", purchase.Trial);
+                    WriteUnknownFields(writer, purchase.UnknownFields, KnownAddOnPurchaseFields);
                     writer.WriteEndObject();
                 }
 
@@ -122,7 +166,10 @@ public sealed class LicenseJsonConverter : JsonConverter<License>
             writer.WriteEndObject();
         }
 
-        foreach (var (feature, count) in restrictions.FeatureUserCounts) writer.WriteNumber(feature, count);
+        foreach (var (feature, count) in restrictions.FeatureUserCounts)
+            writer.WriteNumber(feature, count);
+
+        WriteUnknownFields(writer, restrictions.UnknownFields, KnownRestrictionFields);
 
         writer.WriteEndObject();
     }
@@ -134,9 +181,10 @@ public sealed class LicenseJsonConverter : JsonConverter<License>
 
         if (root.TryGetProperty("version", out var versionElement)
             && versionElement.ValueKind == JsonValueKind.Number
-            && versionElement.GetInt32() != 1)
+            && versionElement.TryGetInt32(out var version)
+            && version != 1)
             throw new JsonException(
-                $"Unsupported license version '{versionElement.GetInt32()}' — only version 1 is supported.");
+                $"Unsupported license version '{version}' — only version 1 is supported.");
 
         var license = new License();
 
@@ -165,13 +213,16 @@ public sealed class LicenseJsonConverter : JsonConverter<License>
         license.GeneratedFromCancellation = ReadBool(root, "generated_from_cancellation");
         license.TemporaryExtension = ReadBool(root, "temporary_extension");
 
-        // Defaults true unless the license JSON explicitly sets it false.
         license.ContractOveragesAllowed = !(root.TryGetProperty("contract_overages_allowed", out var coa)
                                             && coa.ValueKind == JsonValueKind.False);
 
         if (root.TryGetProperty("restrictions", out var restrictionsElement) &&
             restrictionsElement.ValueKind == JsonValueKind.Object)
             license.Restrictions = ReadRestrictions(restrictionsElement);
+
+        foreach (var property in root.EnumerateObject())
+            if (!KnownLicenseFields.Contains(property.Name))
+                license.UnknownFields[property.Name] = property.Value.Clone();
 
         return license;
     }
@@ -182,14 +233,20 @@ public sealed class LicenseJsonConverter : JsonConverter<License>
             ? planElement.GetString()!
             : string.Empty;
 
-        var activeUserCount = element.TryGetProperty("active_user_count", out var countElement)
-                              && countElement.ValueKind == JsonValueKind.Number
-            ? countElement.GetInt32()
-            : 0;
+        var activeUserCount = ReadInt(element, "active_user_count") ?? 0;
 
         var restrictions = new LicenseRestrictions
         {
-            Plan = plan, ActiveUserCount = activeUserCount,
+            Plan = plan,
+            ActiveUserCount = activeUserCount,
+            Id = ReadString(element, "id"),
+            PreviousUserCount = ReadInt(element, "previous_user_count"),
+            TrueupQuantity = ReadInt(element, "trueup_quantity"),
+            TrueupFrom = ReadDate(element, "trueup_from"),
+            TrueupTo = ReadDate(element, "trueup_to"),
+            TrueupPeriodSeatCount = ReadInt(element, "trueup_period_seat_count"),
+            SubscriptionId = ReadString(element, "subscription_id"),
+            SubscriptionName = ReadString(element, "subscription_name"),
             Trial = ReadBool(element, "trial")
         };
 
@@ -199,8 +256,8 @@ public sealed class LicenseJsonConverter : JsonConverter<License>
 
         if (element.TryGetProperty("add_ons", out var addOnsElement) && addOnsElement.ValueKind == JsonValueKind.Object)
             foreach (var addOn in addOnsElement.EnumerateObject())
-                if (addOn.Value.ValueKind == JsonValueKind.Number)
-                    restrictions.AddOns[addOn.Name] = addOn.Value.GetInt32();
+                if (addOn.Value.ValueKind == JsonValueKind.Number && addOn.Value.TryGetInt32(out var count))
+                    restrictions.AddOns[addOn.Name] = count;
 
         if (element.TryGetProperty("add_on_products", out var addOnProductsElement) &&
             addOnProductsElement.ValueKind == JsonValueKind.Object)
@@ -209,14 +266,13 @@ public sealed class LicenseJsonConverter : JsonConverter<License>
 
         foreach (var property in element.EnumerateObject())
         {
-            if (property.NameEquals("plan") || property.NameEquals("active_user_count")
-                                            || property.NameEquals("trial") ||
-                                            property.NameEquals("reconciliation_completed")
-                                            || property.NameEquals("add_ons") || property.NameEquals("add_on_products"))
+            if (KnownRestrictionFields.Contains(property.Name))
                 continue;
 
-            if (property.Value.ValueKind == JsonValueKind.Number)
-                restrictions.FeatureUserCounts[property.Name] = property.Value.GetInt32();
+            if (property.Value.ValueKind == JsonValueKind.Number && property.Value.TryGetInt32(out var count))
+                restrictions.FeatureUserCounts[property.Name] = count;
+            else
+                restrictions.UnknownFields[property.Name] = property.Value.Clone();
         }
 
         return restrictions;
@@ -225,33 +281,46 @@ public sealed class LicenseJsonConverter : JsonConverter<License>
     private static List<LicenseAddOnPurchase> ReadAddOnPurchases(JsonElement arrayElement)
     {
         var purchases = new List<LicenseAddOnPurchase>();
-        if (arrayElement.ValueKind != JsonValueKind.Array) return purchases;
+        if (arrayElement.ValueKind != JsonValueKind.Array)
+            return purchases;
 
         foreach (var entry in arrayElement.EnumerateArray())
         {
-            if (entry.ValueKind != JsonValueKind.Object) continue;
+            if (entry.ValueKind != JsonValueKind.Object)
+                continue;
 
-            var quantity = entry.TryGetProperty("quantity", out var quantityElement) &&
-                           quantityElement.ValueKind == JsonValueKind.Number
-                ? quantityElement.GetInt32()
-                : 0;
-
-            var purchaseXid = entry.TryGetProperty("purchase_xid", out var purchaseXidElement) &&
-                              purchaseXidElement.ValueKind == JsonValueKind.String
-                ? purchaseXidElement.GetString()
-                : null;
-
-            purchases.Add(new LicenseAddOnPurchase
+            var purchase = new LicenseAddOnPurchase
             {
-                Quantity = quantity,
-                StartedOn = ReadDate(entry, "started_on") ?? default,
-                ExpiresOn = ReadDate(entry, "expires_on") ?? default,
-                PurchaseXid = purchaseXid,
+                Quantity = ReadInt(entry, "quantity") ?? 0,
+                StartedOn = ReadDate(entry, "started_on"),
+                ExpiresOn = ReadDate(entry, "expires_on"),
+                PurchaseXid = ReadString(entry, "purchase_xid"),
                 Trial = ReadBool(entry, "trial")
-            });
+            };
+
+            foreach (var property in entry.EnumerateObject())
+                if (!KnownAddOnPurchaseFields.Contains(property.Name))
+                    purchase.UnknownFields[property.Name] = property.Value.Clone();
+
+            purchases.Add(purchase);
         }
 
         return purchases;
+    }
+
+    private static void WriteUnknownFields(
+        Utf8JsonWriter writer,
+        IReadOnlyDictionary<string, JsonElement> unknownFields,
+        IReadOnlySet<string> knownFieldNames)
+    {
+        foreach (var (name, value) in unknownFields)
+        {
+            if (knownFieldNames.Contains(name))
+                continue;
+
+            writer.WritePropertyName(name);
+            value.WriteTo(writer);
+        }
     }
 
     private static bool ReadBool(JsonElement root, string propertyName)
@@ -259,12 +328,26 @@ public sealed class LicenseJsonConverter : JsonConverter<License>
         return root.TryGetProperty(propertyName, out var element) && element.ValueKind == JsonValueKind.True;
     }
 
-    // A malformed date string is silently dropped rather than raising an error, matching GitLab's
-    // own lenient date parsing.
+    private static string? ReadString(JsonElement root, string propertyName)
+    {
+        return root.TryGetProperty(propertyName, out var element) && element.ValueKind == JsonValueKind.String
+            ? element.GetString()
+            : null;
+    }
+
+    private static int? ReadInt(JsonElement root, string propertyName)
+    {
+        return root.TryGetProperty(propertyName, out var element)
+               && element.ValueKind == JsonValueKind.Number
+               && element.TryGetInt32(out var value)
+            ? value
+            : null;
+    }
+
     private static DateOnly? ReadDate(JsonElement root, string propertyName)
     {
-        if (!root.TryGetProperty(propertyName, out var element) ||
-            element.ValueKind != JsonValueKind.String) return null;
+        if (!root.TryGetProperty(propertyName, out var element) || element.ValueKind != JsonValueKind.String)
+            return null;
 
         return DateOnly.TryParse(element.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
             ? parsed
@@ -273,8 +356,8 @@ public sealed class LicenseJsonConverter : JsonConverter<License>
 
     private static DateTimeOffset? ReadDateTime(JsonElement root, string propertyName)
     {
-        if (!root.TryGetProperty(propertyName, out var element) ||
-            element.ValueKind != JsonValueKind.String) return null;
+        if (!root.TryGetProperty(propertyName, out var element) || element.ValueKind != JsonValueKind.String)
+            return null;
 
         return DateTimeOffset.TryParse(element.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.None,
             out var parsed)
