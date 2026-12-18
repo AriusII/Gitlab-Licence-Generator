@@ -1,6 +1,6 @@
-using System.Text.Json;
+using GitlabLicenseGenerator.Core.Licensing.Mappers;
 
-namespace GitlabLicenseGenerator.Core.Licensing;
+namespace GitlabLicenseGenerator.Core.Licensing.Configuration;
 
 public static class LicenseJsonOptions
 {

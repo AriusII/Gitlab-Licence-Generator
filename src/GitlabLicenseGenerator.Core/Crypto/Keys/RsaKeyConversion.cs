@@ -1,8 +1,6 @@
-using System.Security.Cryptography;
-using Org.BouncyCastle.Crypto.Parameters;
-using Org.BouncyCastle.Math;
+using GitlabLicenseGenerator.Core.Crypto.Exceptions;
 
-namespace GitlabLicenseGenerator.Core.Crypto;
+namespace GitlabLicenseGenerator.Core.Crypto.Keys;
 
 /// <summary>
 ///     Bridges BCL <see cref="RSA" /> keys (used for PEM I/O) to the BouncyCastle

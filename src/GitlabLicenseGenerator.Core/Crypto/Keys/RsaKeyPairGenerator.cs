@@ -1,6 +1,4 @@
-using System.Security.Cryptography;
-
-namespace GitlabLicenseGenerator.Core.Crypto;
+namespace GitlabLicenseGenerator.Core.Crypto.Keys;
 
 /// <summary>Generates the RSA key pair GitLab uses to encrypt/decrypt license files.</summary>
 public static class RsaKeyPairGenerator

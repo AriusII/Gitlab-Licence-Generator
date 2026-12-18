@@ -1,4 +1,4 @@
-namespace GitlabLicenseGenerator.Core.Licensing;
+namespace GitlabLicenseGenerator.Core.Licensing.Catalogs;
 
 /// <summary>
 ///     Mirrors ee/app/models/gitlab_subscriptions/features.rb (gitlab-org/gitlab).

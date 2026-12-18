@@ -1,4 +1,4 @@
-namespace GitlabLicenseGenerator.Core.Licensing;
+namespace GitlabLicenseGenerator.Core.Licensing.Services;
 
 /// <summary>Thrown when a built license fails <see cref="LicenseValidator" /> checks.</summary>
 public sealed class LicenseValidationException(IReadOnlyList<string> errors)

@@ -1,6 +1,4 @@
-using System.Security.Cryptography;
-
-namespace GitlabLicenseGenerator.Core.Crypto;
+namespace GitlabLicenseGenerator.Core.Crypto.Services;
 
 /// <summary>
 ///     AES-128-CBC/PKCS7 — the cipher GitLab's license encryption uses, matching OpenSSL's

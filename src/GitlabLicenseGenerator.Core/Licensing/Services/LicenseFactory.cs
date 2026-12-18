@@ -1,4 +1,8 @@
-namespace GitlabLicenseGenerator.Core.Licensing;
+using GitlabLicenseGenerator.Core.Licensing.Catalogs;
+using GitlabLicenseGenerator.Core.Licensing.Configuration;
+using GitlabLicenseGenerator.Core.Licensing.Models;
+
+namespace GitlabLicenseGenerator.Core.Licensing.Services;
 
 /// <summary>Builds a maximal-permissions GitLab EE license from <see cref="LicenseGenerationOptions" />. Pure — no I/O.</summary>
 public static class LicenseFactory

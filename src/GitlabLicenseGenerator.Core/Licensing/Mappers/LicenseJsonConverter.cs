@@ -1,8 +1,6 @@
-using System.Globalization;
-using System.Text.Json;
-using System.Text.Json.Serialization;
+using GitlabLicenseGenerator.Core.Licensing.Models;
 
-namespace GitlabLicenseGenerator.Core.Licensing;
+namespace GitlabLicenseGenerator.Core.Licensing.Mappers;
 
 /// <summary>
 ///     Hand-written converter for GitLab's license JSON shape, because the schema has cross-field

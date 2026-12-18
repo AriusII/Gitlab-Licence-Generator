@@ -1,6 +1,6 @@
-using System.Text.Json;
+using GitlabLicenseGenerator.Core.Licensing.Catalogs;
 
-namespace GitlabLicenseGenerator.Core.Licensing;
+namespace GitlabLicenseGenerator.Core.Licensing.Models;
 
 /// <summary>
 ///     The license's `restrictions` hash. The generator always populates <see cref="Plan" /> and

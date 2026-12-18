@@ -1,8 +1,11 @@
-using System.Security.Cryptography;
-using System.Text.Json;
-using GitlabLicenseGenerator.Core.Crypto;
+using GitlabLicenseGenerator.Core.Crypto.Abstractions;
+using GitlabLicenseGenerator.Core.Crypto.Exceptions;
+using GitlabLicenseGenerator.Core.Crypto.Services;
+using GitlabLicenseGenerator.Core.Licensing.Configuration;
+using GitlabLicenseGenerator.Core.Licensing.Models;
+using LicenseBoundary = GitlabLicenseGenerator.Core.Crypto.Serialization.LicenseBoundary;
 
-namespace GitlabLicenseGenerator.Core.Licensing;
+namespace GitlabLicenseGenerator.Core.Licensing.Services;
 
 /// <summary>
 ///     Combines validation, JSON serialization and encryption/decryption into the

@@ -1,6 +1,4 @@
-using System.Text.RegularExpressions;
-
-namespace GitlabLicenseGenerator.Core.Crypto;
+namespace GitlabLicenseGenerator.Core.Crypto.Serialization;
 
 /// <summary>
 ///     An optional PEM-like "-----BEGIN X LICENSE-----"/"-----END X LICENSE-----" wrapper around a

@@ -1,6 +1,7 @@
-using System.Text.Json;
+using GitlabLicenseGenerator.Core.Licensing.Mappers;
+using GitlabLicenseGenerator.Core.Licensing.Services;
 
-namespace GitlabLicenseGenerator.Core.Licensing;
+namespace GitlabLicenseGenerator.Core.Licensing.Models;
 
 /// <summary>
 ///     GitLab EE's in-memory license model. Field names, JSON shape (see <see cref="LicenseJsonConverter" />)

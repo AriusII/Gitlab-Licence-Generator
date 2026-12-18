@@ -1,6 +1,4 @@
-using System.Security.Cryptography;
-
-namespace GitlabLicenseGenerator.Core.Crypto;
+namespace GitlabLicenseGenerator.Core.Crypto.Abstractions;
 
 /// <summary>Encrypts and decrypts the RSA/AES envelope GitLab EE license files use.</summary>
 public interface ILicenseEncryptor

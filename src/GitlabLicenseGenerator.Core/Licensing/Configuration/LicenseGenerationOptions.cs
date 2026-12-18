@@ -1,4 +1,6 @@
-namespace GitlabLicenseGenerator.Core.Licensing;
+using GitlabLicenseGenerator.Core.Licensing.Catalogs;
+
+namespace GitlabLicenseGenerator.Core.Licensing.Configuration;
 
 /// <summary>
 ///     Configuration for a generated GitLab EE license — bound from the "License" section of

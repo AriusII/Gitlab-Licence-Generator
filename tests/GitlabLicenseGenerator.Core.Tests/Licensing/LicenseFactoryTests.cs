@@ -1,4 +1,7 @@
 using GitlabLicenseGenerator.Core.Licensing;
+using GitlabLicenseGenerator.Core.Licensing.Catalogs;
+using GitlabLicenseGenerator.Core.Licensing.Configuration;
+using GitlabLicenseGenerator.Core.Licensing.Services;
 using Xunit;
 
 namespace GitlabLicenseGenerator.Core.Tests.Licensing;

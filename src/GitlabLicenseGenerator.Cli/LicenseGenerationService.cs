@@ -1,8 +1,6 @@
-using System.Security.Cryptography;
-using GitlabLicenseGenerator.Core.Crypto;
-using GitlabLicenseGenerator.Core.Licensing;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
+using GitlabLicenseGenerator.Core.Crypto.Keys;
+using GitlabLicenseGenerator.Core.Licensing.Configuration;
+using GitlabLicenseGenerator.Core.Licensing.Services;
 
 namespace GitlabLicenseGenerator.Cli;
 

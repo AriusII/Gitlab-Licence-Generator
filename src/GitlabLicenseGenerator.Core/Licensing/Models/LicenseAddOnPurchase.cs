@@ -1,6 +1,4 @@
-using System.Text.Json;
-
-namespace GitlabLicenseGenerator.Core.Licensing;
+namespace GitlabLicenseGenerator.Core.Licensing.Models;
 
 /// <summary>
 ///     One purchase-entry for a seat-based add-on inside restrictions.add_on_products (see

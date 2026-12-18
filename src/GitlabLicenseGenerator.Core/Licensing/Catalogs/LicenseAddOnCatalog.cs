@@ -1,4 +1,4 @@
-namespace GitlabLicenseGenerator.Core.Licensing;
+namespace GitlabLicenseGenerator.Core.Licensing.Catalogs;
 
 /// <summary>
 ///     Add-on names GitLab EE reads from restrictions.add_on_products (the "name_in_license" of each

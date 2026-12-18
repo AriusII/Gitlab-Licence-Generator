@@ -1,4 +1,7 @@
-namespace GitlabLicenseGenerator.Core.Licensing;
+using GitlabLicenseGenerator.Core.Licensing.Catalogs;
+using GitlabLicenseGenerator.Core.Licensing.Models;
+
+namespace GitlabLicenseGenerator.Core.Licensing.Services;
 
 /// <summary>
 ///     Validates the invariants GitLab's license format requires. Some checks GitLab performs at

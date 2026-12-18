@@ -1,4 +1,4 @@
-namespace GitlabLicenseGenerator.Core.Licensing;
+namespace GitlabLicenseGenerator.Core.Licensing.Catalogs;
 
 public static class LicensePlanCatalog
 {

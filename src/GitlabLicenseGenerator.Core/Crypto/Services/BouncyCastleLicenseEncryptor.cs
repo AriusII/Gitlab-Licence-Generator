@@ -1,12 +1,8 @@
-using System.Security.Cryptography;
-using System.Text;
-using System.Text.Json;
-using System.Text.Json.Serialization;
-using Org.BouncyCastle.Crypto;
-using Org.BouncyCastle.Crypto.Encodings;
-using Org.BouncyCastle.Crypto.Engines;
+using GitlabLicenseGenerator.Core.Crypto.Abstractions;
+using GitlabLicenseGenerator.Core.Crypto.Exceptions;
+using GitlabLicenseGenerator.Core.Crypto.Keys;
 
-namespace GitlabLicenseGenerator.Core.Crypto;
+namespace GitlabLicenseGenerator.Core.Crypto.Services;
 
 /// <summary>
 ///     Reproduces GitLab's license encryption envelope bit-for-bit: an AES-128-CBC payload whose key

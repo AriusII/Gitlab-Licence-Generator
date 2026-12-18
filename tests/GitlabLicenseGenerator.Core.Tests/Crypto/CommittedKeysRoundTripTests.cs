@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using GitlabLicenseGenerator.Core.Crypto;
+using GitlabLicenseGenerator.Core.Crypto.Services;
 using Xunit;
 
 namespace GitlabLicenseGenerator.Core.Tests.Crypto;
