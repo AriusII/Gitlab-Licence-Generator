@@ -14,21 +14,24 @@ on:
     # of repository inactivity.
     - cron: '0 9 * * *'
   workflow_dispatch:
+    # Manual runs are for maintainers/collaborators on this repository and for anyone on their own fork.
+    # GitHub has no native setting to let arbitrary external users dispatch this upstream workflow
+    # without write access, so the safe external model is: fork -> run workflow_dispatch in that fork.
     inputs:
       license_name:
-        description: License holder name
+        description: License holder name (metadata only)
         required: true
         default: 'Tim Cook'
       license_company:
-        description: License holder company
+        description: License holder company (metadata only)
         required: true
         default: 'Apple Computer, Inc.'
       license_email:
-        description: License holder email
+        description: License holder email (metadata only)
         required: true
         default: 'tcook@apple.com'
       license_plan:
-        description: GitLab plan to generate
+        description: GitLab plan to generate (ultimate defaults to maximum feature coverage)
         type: choice
         required: true
         default: ultimate
@@ -45,7 +48,11 @@ on:
         required: true
         default: '2500'
       include_add_ons:
-        description: Include GitLab Duo / seat-based add-ons (restrictions.add_on_products)
+        description: Include every GitLab Duo / seat-based add-on (restrictions.add_on_products)
+        type: boolean
+        default: true
+      include_plaintext_json:
+        description: Include output/license.json (plaintext pre-encryption license JSON) in this run's artifact
         type: boolean
         default: true
       regenerate_keys:
@@ -91,6 +98,8 @@ jobs:
         run: dotnet publish src/GitlabLicenseGenerator.Cli -c Release -o ./publish
 
       - name: Generate license (default settings)
+        # appsettings.json defaults are intentionally maximal: Ultimate plan, max users, add-ons enabled,
+        # and both cloud/offline cloud licensing flags enabled inside the generated payload.
         if: github.event_name == 'schedule'
         run: ./publish/glgen
 
@@ -108,20 +117,33 @@ jobs:
           License__UserCount: ${{ inputs.license_user_count }}
           License__ExpireYear: ${{ inputs.license_expire_year }}
           License__IncludeAddOns: ${{ inputs.include_add_ons }}
+          License__PlainLicensePath: ${{ inputs.include_plaintext_json && 'output/license.json' || '' }}
           License__RegenerateKeys: ${{ inputs.regenerate_keys }}
         run: ./publish/glgen
 
-      - name: Upload license artifact
+      - name: Upload license artifact (with plaintext JSON)
         # Only the public key is uploaded alongside the license — the only key material GitLab
         # itself ever consumes; the private key never leaves keys/. 1 day is GitHub's minimum
         # retention — this artifact is meant to be grabbed right after the run, not stored.
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.include_plaintext_json)
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: gitlab-license
           path: |
             output/result.gitlab-license
             output/license.json
+            output/public.key
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Upload license artifact (without plaintext JSON)
+        # Same as above, but omits output/license.json when workflow_dispatch explicitly disables it.
+        if: github.event_name == 'workflow_dispatch' && !inputs.include_plaintext_json
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: gitlab-license
+          path: |
+            output/result.gitlab-license
             output/public.key
           if-no-files-found: error
           retention-days: 1
