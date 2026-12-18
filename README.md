@@ -34,7 +34,7 @@ cd GitLab-License-Generator
 docker compose up --build
 ```
 
-This builds the image (which already includes the repository's default key pair) and writes the license to `./output/result.gitlab-license`. Every run also copies the exact public key that signed it (`public.key`) into `./output/` — that's the only key material GitLab itself needs, so the license and the key to install it live together in one directory. The private key stays only under `./keys/`. The container runs once and exits — re-run `docker compose up` any time you want to regenerate.
+This builds the image and writes the license to `./output/result.gitlab-license`. The image does not contain the repository private key; Docker mounts `./keys` and `./output` as volumes, and the first run generates a new key pair under `./keys`. Every run also copies the public key that signed the license into `./output/`. The container runs once and exits — re-run `docker compose up` to reuse the mounted pair.
 
 To change any setting, edit the `environment:` block in `docker-compose.yml`:
 
@@ -65,7 +65,7 @@ docker run --rm \
   ghcr.io/lakr233/gitlab-license-generator:main
 ```
 
-Without mounting `./keys`, the container just uses its baked-in default key pair (deterministic, same every run). Mount `./keys` if you want to persist your own pair across runs; generation only happens when both key files are missing (see `RegenerateKeys` below). Either way, every run copies the public key it used into `./output/` next to the generated license — that's the only key material GitLab itself needs; the private key stays under `./keys/`.
+Without mounting `./keys`, the container uses its existing default key pair or generates a pair only if both key files are missing. Mount `./keys` and `./output` to persist the key pair and generated artifacts. Every run copies the public key it used into `./output/` next to the generated license — GitLab does not need the private key.
 
 ### Option C — from source (.NET 11 SDK required)
 
@@ -118,7 +118,7 @@ export License__ExpireYear=2100
 
 ### Security note: the shared default key pair
 
-`keys/private.key` and `keys/public.key` are committed to this repository so it works immediately after a clone/fork, with no generation step. That also means **every clone and fork shares the exact same key pair** — anyone can decrypt/re-sign a `.gitlab-license` file with it. In practice this is a low-risk trade-off for this tool's actual use case: installing a custom public key on a GitLab instance already requires root/admin access to that instance, so the shared pair doesn't hand out anything an attacker wouldn't already need higher privileges to obtain. It is still meant for **local/development use only** — if you want a key pair only you have, move/remove both key files first, then run with `License__RegenerateKeys=true` to generate a fresh pair. Existing key files are never deleted or overwritten automatically. Every run also copies whichever public key it used into the (gitignored) `output/` directory alongside the license — that's a local convenience copy of the same public key described above, not a new or additional one, so it doesn't change the posture. The private key is never copied out of `keys/`.
+`keys/private.key` and `keys/public.key` are kept in this repository so source and fixture workflows work immediately after a clone/fork. They are the shared development pair, not Docker image content. **Every clone and fork starts with the same key pair**. Keep this project for local/development use. Existing private-key files are preserved; key generation and regeneration never remove or overwrite repository key material without an explicit workflow-safe key operation. The private key is never copied into `output/`, Docker image layers, or GitHub Actions artifacts.
 
 ## Install the license
 
@@ -128,12 +128,12 @@ Once you have `keys/public.key` and `output/result.gitlab-license`:
 
 GitLab reads its license encryption public key from a fixed path inside the instance: `/opt/gitlab/embedded/service/gitlab-rails/.license_encryption_key.pub`. You must overwrite it with the public key this tool generated, or the license you install in step 2 will be rejected. (`output/public.key` from the same generation run is an identical copy and works interchangeably with `keys/public.key` below.)
 
-**Docker / docker-compose** — mount it read-only in your own `docker-compose.yml` (see `examples/docker-compose.gitlab-ee-19.3.yml` for a full example):
+**Docker / docker-compose** — mount it read-only in your own `docker-compose.yml` (see `examples/docker-compose.gitlab-ee-19.6.yml` for a full example):
 
 ```yaml
 services:
   gitlab:
-    image: gitlab/gitlab-ee:19.3.0-ee.0
+    image: gitlab/gitlab-ee:19.6.4-ee.0
     volumes:
       - ./keys/public.key:/opt/gitlab/embedded/service/gitlab-rails/.license_encryption_key.pub:ro
       # ...your other GitLab volumes/config
@@ -180,12 +180,12 @@ sudo gitlab-ctl restart
 
 ## Testing against a local GitLab instance
 
-`examples/docker-compose.gitlab-ee-19.3.yml` is a reference GitLab EE server pre-wired to accept a license from this tool (it already mounts `../keys/public.key` into the right path). It is **not** part of the generator — it's provided purely so you have something to test the generated license against:
+`examples/docker-compose.gitlab-ee-19.6.yml` is a reference GitLab EE 19.6.4 server pre-wired to accept a license from this tool (it already mounts `../keys/public.key` into the right path). It is **not** part of the generator — it's provided purely so you have something to test the generated license against:
 
 ```bash
 export GITLAB_HOME=/srv/gitlab
 mkdir -p "$GITLAB_HOME/config" "$GITLAB_HOME/logs" "$GITLAB_HOME/data"
-docker compose -f examples/docker-compose.gitlab-ee-19.3.yml up -d
+docker compose -f examples/docker-compose.gitlab-ee-19.6.yml up -d
 ```
 
 ## How it works
