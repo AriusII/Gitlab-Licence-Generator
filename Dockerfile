@@ -3,7 +3,7 @@ WORKDIR /src
 
 # Copy build infrastructure and project files first so `dotnet restore` is cached
 # independently of application source changes.
-COPY Directory.Build.props Directory.Packages.props GitlabLicenseGenerator.slnx ./
+COPY Directory.Build.props Directory.Packages.props GitlabLicenseGenerator.slnx NuGet.Config ./
 COPY src/GitlabLicenseGenerator.Cli/GitlabLicenseGenerator.Cli.csproj src/GitlabLicenseGenerator.Cli/
 COPY src/GitlabLicenseGenerator.Core/GitlabLicenseGenerator.Core.csproj src/GitlabLicenseGenerator.Core/
 RUN dotnet restore src/GitlabLicenseGenerator.Cli/GitlabLicenseGenerator.Cli.csproj
@@ -16,14 +16,9 @@ WORKDIR /license-generator
 
 COPY --from=build /app ./
 
-# The repository's default keys/ pair is baked in so the image works out of the box with no setup
-# (see README.md — this pair is intentionally shared across every clone/fork of this repo; replace
-# it with your own if that matters for your use case, e.g. by setting License__RegenerateKeys=true
-# once, or mounting your own ./keys over it). The license is written into ./output — mount it as a
-# volume to persist it outside the container. ("output", not "license" — that name would collide
-# with this repo's own LICENSE file on case-insensitive filesystems.) Override any License:* setting
-# (see appsettings.json) via License__<Key> environment variables, e.g. -e License__ExpireYear=2600.
-COPY keys/ ./keys/
+# Private and public key files are intentionally not copied into the image. The container generates
+# a private key under /license-generator/keys on first run and the mount below persists it outside
+# the image. Only the public key is copied into /license-generator/output for GitLab.
 RUN mkdir -p /license-generator/output
 VOLUME ["/license-generator/keys", "/license-generator/output"]
 

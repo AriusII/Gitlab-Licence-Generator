@@ -75,10 +75,16 @@ jobs:
           dotnet-version: '11.0.x'
 
       - name: Restore
-        run: dotnet restore GitlabLicenseGenerator.slnx
+        run: dotnet restore GitlabLicenseGenerator.slnx --locked-mode
 
       - name: Build
-        run: dotnet build GitlabLicenseGenerator.slnx --no-restore -c Release
+        run: dotnet build GitlabLicenseGenerator.slnx --no-restore -c Release --warnaserror
+
+      - name: Format and analyzer check
+        run: dotnet format analyzers GitlabLicenseGenerator.slnx --no-restore --verify-no-changes
+
+      - name: NuGet vulnerability audit
+        run: dotnet list GitlabLicenseGenerator.slnx package --vulnerable --include-transitive
 
       - name: Test
         # --solution (not a positional path) because global.json pins the SDK 11+ Microsoft.Testing.Platform
@@ -92,6 +98,16 @@ jobs:
           name: test-results
           path: TestResults
           if-no-files-found: warn
+
+      - name: OpenSSL interop check
+        if: runner.os == 'Linux'
+        run: |
+          openssl version
+          dotnet test tests/GitlabLicenseGenerator.Core.Tests/GitlabLicenseGenerator.Core.Tests.csproj --no-build -c Release --filter "FullyQualifiedName~OpenSslInteropTests"
+
+      - name: Build Docker image
+        if: ${{ runner.os == 'Linux' }}
+        run: docker build --tag gitlab-license-generator:ci .
 
       - name: Publish
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'

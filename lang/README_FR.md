@@ -34,7 +34,7 @@ cd GitLab-License-Generator
 docker compose up --build
 ```
 
-Cela construit l'image (qui inclut déjà la paire de clés par défaut du dépôt) et écrit la licence dans `./output/result.gitlab-license`. Chaque exécution copie également la clé publique exacte qui l'a signée (`public.key`) dans `./output/` — c'est la seule clé dont GitLab a besoin —, de sorte que la licence et la clé permettant de l'installer se retrouvent regroupées dans un même répertoire. La clé privée, elle, reste uniquement sous `./keys/`. Le conteneur s'exécute une fois puis s'arrête — relancez `docker compose up` chaque fois que vous souhaitez régénérer la licence.
+Cela construit l'image et écrit la licence dans `./output/result.gitlab-license`. L'image ne contient pas la clé privée du dépôt ; Docker monte `./keys` et `./output`, et la première exécution génère une nouvelle paire sous `./keys`. Chaque exécution copie aussi la clé publique correspondante dans `./output/`. Le conteneur s'exécute une fois puis s'arrête — relancez `docker compose up` pour réutiliser la paire montée.
 
 Pour modifier un paramètre, éditez le bloc `environment:` dans `docker-compose.yml` :
 
@@ -65,7 +65,7 @@ docker run --rm \
   ghcr.io/lakr233/gitlab-license-generator:main
 ```
 
-Sans monter `./keys`, le conteneur utilise simplement sa paire de clés par défaut intégrée (déterministe, identique à chaque exécution). Ne montez `./keys` que si vous souhaitez conserver, d'une exécution à l'autre, une paire *régénérée* qui vous soit propre (voir `RegenerateKeys` ci-dessous) — sinon, ce montage est facultatif. Dans tous les cas, chaque exécution copie la clé publique utilisée dans `./output/`, à côté de la licence générée — c'est la seule clé dont GitLab a besoin ; la clé privée reste sous `./keys/`.
+Sans monter `./keys`, le conteneur génère une paire pour cette exécution uniquement. Montez `./keys` et `./output` pour conserver la clé privée et les artefacts hors du conteneur. Chaque exécution copie la clé publique utilisée dans `./output/` ; GitLab n'a pas besoin de la clé privée.
 
 ### Option C — depuis les sources (SDK .NET 11 requis)
 
@@ -118,7 +118,7 @@ export License__ExpireYear=2100
 
 ### Note de sécurité : la paire de clés par défaut partagée
 
-`keys/private.key` et `keys/public.key` sont commitées dans ce dépôt afin qu'il fonctionne immédiatement après un clone ou un fork, sans étape de génération. Cela signifie aussi que **chaque clone et chaque fork partagent exactement la même paire de clés** — n'importe qui peut déchiffrer/re-signer un fichier `.gitlab-license` avec elle. En pratique, il s'agit d'un compromis à faible risque pour l'usage réel de cet outil : installer une clé publique personnalisée sur une instance GitLab exige déjà un accès root/administrateur à cette instance, de sorte que la paire partagée ne donne accès à rien qu'un attaquant n'aurait pas déjà besoin de privilèges plus élevés pour obtenir. Cela reste néanmoins destiné **uniquement à un usage local/de développement** — si vous souhaitez une paire de clés que vous seul possédez, supprimez `keys/private.key` et `keys/public.key` (ou définissez `License__RegenerateKeys=true` pour une exécution) avant de générer la licence que vous allez réellement installer. Chaque exécution copie également la clé publique utilisée dans le répertoire `output/` (ignoré par Git), à côté de la licence — il s'agit d'une simple copie de confort locale de la même clé publique décrite ci-dessus, et non d'une clé nouvelle ou supplémentaire, ce qui ne change donc rien à la posture de sécurité. La clé privée n'est jamais copiée hors de `keys/`.
+`keys/private.key` et `keys/public.key` sont conservées dans ce dépôt pour permettre les fonctions locales et les fixtures immédiatement après un clone ou un fork. Il s'agit de la paire partagée de développement, jamais intégrée dans une image Docker. Gardez cet outil pour un usage local/de développement. Pour créer une licence avec une paire propre à une exécution locale, définissez `License__RegenerateKeys=true` ; cette option remplace la paire locale sous `keys/` sans supprimer les fichiers suivis dans le dépôt. La clé privée n'est jamais copiée dans `output/`, dans les couches Docker ni dans les artefacts GitHub Actions.
 
 ## Installer la licence
 
@@ -128,12 +128,12 @@ Une fois que vous disposez de `keys/public.key` et de `output/result.gitlab-lice
 
 GitLab lit sa clé publique de chiffrement de licence depuis un chemin fixe à l'intérieur de l'instance : `/opt/gitlab/embedded/service/gitlab-rails/.license_encryption_key.pub`. Vous devez la remplacer par la clé publique générée par cet outil, sinon la licence que vous installez à l'étape 2 sera rejetée. (`output/public.key` provenant de la même génération en est une copie identique et peut être utilisé indifféremment à la place de `keys/public.key` ci-dessous.)
 
-**Docker / docker-compose** — montez-la en lecture seule dans votre propre `docker-compose.yml` (voir `examples/docker-compose.gitlab-ee-19.3.yml` pour un exemple complet) :
+**Docker / docker-compose** — montez-la en lecture seule dans votre propre `docker-compose.yml` (voir `examples/docker-compose.gitlab-ee-19.6.yml` pour un exemple complet) :
 
 ```yaml
 services:
   gitlab:
-    image: gitlab/gitlab-ee:19.3.0-ee.0
+    image: gitlab/gitlab-ee:19.6.4-ee.0
     volumes:
       - ./keys/public.key:/opt/gitlab/embedded/service/gitlab-rails/.license_encryption_key.pub:ro
       # ...your other GitLab volumes/config
@@ -180,12 +180,12 @@ sudo gitlab-ctl restart
 
 ## Tester avec une instance GitLab locale
 
-`examples/docker-compose.gitlab-ee-19.3.yml` est un serveur GitLab EE de référence, préconfiguré pour accepter une licence générée par cet outil (il monte déjà `../keys/public.key` au bon emplacement). Il ne fait **pas** partie du générateur — il est fourni uniquement pour vous permettre de tester la licence générée :
+`examples/docker-compose.gitlab-ee-19.6.yml` est un serveur GitLab EE 19.6.4 de référence, préconfiguré pour accepter une licence générée par cet outil (il monte déjà `../keys/public.key` au bon emplacement). Il ne fait **pas** partie du générateur — il est fourni uniquement pour vous permettre de tester la licence générée :
 
 ```bash
 export GITLAB_HOME=/srv/gitlab
 mkdir -p "$GITLAB_HOME/config" "$GITLAB_HOME/logs" "$GITLAB_HOME/data"
-docker compose -f examples/docker-compose.gitlab-ee-19.3.yml up -d
+docker compose -f examples/docker-compose.gitlab-ee-19.6.yml up -d
 ```
 
 ## Fonctionnement

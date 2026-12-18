@@ -6,6 +6,9 @@
         <LangVersion>15.0</LangVersion>
         <InvariantGlobalization>true</InvariantGlobalization>
         <GenerateDocumentationFile>false</GenerateDocumentationFile>
+        <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+        <NuGetAudit>true</NuGetAudit>
+        <NuGetAuditMode>all</NuGetAuditMode>
     </PropertyGroup>
 
     <!-- MSBuildProjectName is available this early; IsTestProject is not. -->
