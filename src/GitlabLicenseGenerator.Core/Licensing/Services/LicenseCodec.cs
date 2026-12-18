@@ -7,15 +7,10 @@ using LicenseBoundary = GitlabLicenseGenerator.Core.Crypto.Serialization.License
 
 namespace GitlabLicenseGenerator.Core.Licensing.Services;
 
-/// <summary>
-///     Combines validation, JSON serialization and encryption/decryption into the
-///     .gitlab-license file format.
-/// </summary>
 public static class LicenseCodec
 {
-    private static readonly ILicenseEncryptor DefaultEncryptor = new BouncyCastleLicenseEncryptor();
+    private static readonly BouncyCastleLicenseEncryptor DefaultEncryptor = new();
 
-    /// <summary>Validates, serializes and encrypts a license — produces the exact bytes written to a .gitlab-license file.</summary>
     public static string Export(License license, RSA privateKey, ILicenseEncryptor? encryptor = null)
     {
         LicenseValidator.ValidateOrThrow(license);
@@ -23,7 +18,6 @@ public static class LicenseCodec
         return (encryptor ?? DefaultEncryptor).Encrypt(json, privateKey);
     }
 
-    /// <summary>Decrypts and parses a .gitlab-license file's contents. Only the public key is required.</summary>
     public static License Import(string licenseFileContents, RSA publicKey, ILicenseEncryptor? encryptor = null)
     {
         var boundaryStripped = LicenseBoundary.RemoveBoundary(licenseFileContents);

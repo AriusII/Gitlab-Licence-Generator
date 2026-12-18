@@ -1,11 +1,7 @@
+using System.ComponentModel;
+
 namespace GitlabLicenseGenerator.Core.Tests.Crypto;
 
-/// <summary>
-///     Independent oracle: encrypts with this code, then recovers the AES key and
-///     plaintext using the literal `openssl` CLI — GitLab's license encryption format
-///     is itself built on this exact OpenSSL primitive. Skips gracefully if `openssl`
-///     isn't on PATH.
-/// </summary>
 public sealed class OpenSslInteropTests
 {
     private static string FixturePath(string fileName)
@@ -43,9 +39,6 @@ public sealed class OpenSslInteropTests
             var encryptedKeyPath = Path.Combine(tempDir, "encrypted-key.bin");
             File.WriteAllBytes(encryptedKeyPath, encryptedKey);
 
-            // `openssl rsautl -verify` performs modexp with the public key then strips PKCS#1 v1.5
-            // block-type-1 padding — exactly OpenSSL's public_decrypt primitive that GitLab's
-            // license encryption format is built on.
             var (exitCode, stdout, stderr) = RunOpenSsl(
                 opensslPath,
                 ["rsautl", "-verify", "-pubin", "-inkey", publicKeyPath, "-in", encryptedKeyPath]);
@@ -91,9 +84,11 @@ public sealed class OpenSslInteropTests
                 return true;
             }
         }
-        catch
+        catch (Win32Exception)
         {
-            // fall through to not-found
+        }
+        catch (InvalidOperationException)
+        {
         }
 
         path = string.Empty;

@@ -3,12 +3,6 @@ using GitlabLicenseGenerator.Core.Licensing.Models;
 
 namespace GitlabLicenseGenerator.Core.Licensing.Services;
 
-/// <summary>
-///     Validates the invariants GitLab's license format requires. Some checks GitLab performs at
-///     runtime (e.g. "expires_at must be a Date if present") are unreachable here by construction,
-///     since <see cref="License" /> uses typed DateOnly?/DateTimeOffset?/LicenseRestrictions fields
-///     instead of untyped attributes — only the genuinely semantic rules are enforced below.
-/// </summary>
 public static class LicenseValidator
 {
     public static IReadOnlyList<string> Validate(License license)

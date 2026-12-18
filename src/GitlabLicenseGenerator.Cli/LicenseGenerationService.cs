@@ -4,7 +4,6 @@ using GitlabLicenseGenerator.Core.Licensing.Services;
 
 namespace GitlabLicenseGenerator.Cli;
 
-/// <summary>Generates the license once on startup, then stops the host; this tool has no long-running work.</summary>
 internal sealed class LicenseGenerationService(
     IOptions<LicenseGenerationOptions> options,
     IHostApplicationLifetime lifetime) : IHostedService
@@ -48,7 +47,22 @@ internal sealed class LicenseGenerationService(
         {
             privateKey.ImportFromPem(File.ReadAllText(options.PrivateKeyPath));
         }
-        catch (Exception ex)
+        catch (IOException ex)
+        {
+            Console.Error.WriteLine($"[!] failed to load private key from {options.PrivateKeyPath}: {ex.Message}");
+            return 1;
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            Console.Error.WriteLine($"[!] failed to load private key from {options.PrivateKeyPath}: {ex.Message}");
+            return 1;
+        }
+        catch (ArgumentException ex)
+        {
+            Console.Error.WriteLine($"[!] failed to load private key from {options.PrivateKeyPath}: {ex.Message}");
+            return 1;
+        }
+        catch (CryptographicException ex)
         {
             Console.Error.WriteLine($"[!] failed to load private key from {options.PrivateKeyPath}: {ex.Message}");
             return 1;
@@ -98,7 +112,7 @@ internal sealed class LicenseGenerationService(
     private static void CreateParentDirectory(string path)
     {
         var directory = Path.GetDirectoryName(Path.GetFullPath(path));
-        if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+        if (!string.IsNullOrEmpty(directory)) _ = Directory.CreateDirectory(directory);
     }
 
     private static void DeleteIfExists(string path)
@@ -106,18 +120,12 @@ internal sealed class LicenseGenerationService(
         if (File.Exists(path)) File.Delete(path);
     }
 
-    /// <summary>
-    ///     Copies only the public key into the output directory. That is the sole piece of key material
-    ///     GitLab itself ever consumes (installed at .license_encryption_key.pub, e.g. via a read-only
-    ///     docker-compose mount) — the private key stays under <see cref="LicenseGenerationOptions.PrivateKeyPath" />
-    ///     only, since GitLab never needs it and it has no reason to leave the keys directory.
-    /// </summary>
     private static void CopyPublicKeyToOutput(LicenseGenerationOptions options)
     {
         var outputDirectory = Path.GetDirectoryName(Path.GetFullPath(options.OutputPath));
         if (string.IsNullOrEmpty(outputDirectory)) return;
 
-        Directory.CreateDirectory(outputDirectory);
+        _ = Directory.CreateDirectory(outputDirectory);
 
         var publicKeyDestination = Path.Combine(outputDirectory, Path.GetFileName(options.PublicKeyPath));
         if (string.Equals(Path.GetFullPath(options.PublicKeyPath), Path.GetFullPath(publicKeyDestination),

@@ -6,9 +6,13 @@
         <LangVersion>15.0</LangVersion>
         <InvariantGlobalization>true</InvariantGlobalization>
         <GenerateDocumentationFile>false</GenerateDocumentationFile>
+        <AnalysisMode>Recommended</AnalysisMode>
+        <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+        <CodeAnalysisTreatWarningsAsErrors>true</CodeAnalysisTreatWarningsAsErrors>
+        <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     </PropertyGroup>
 
-    <!-- MSBuildProjectName is available this early; IsTestProject is not. -->
     <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('.Tests'))">
         <OutputType>Exe</OutputType>
         <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>

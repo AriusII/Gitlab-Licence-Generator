@@ -64,12 +64,9 @@ public sealed class EncryptorRoundTripTests
         var envelope = encryptor.Encrypt("some plaintext to tamper with", rsa);
 
         var envelopeBytes = Convert.FromBase64String(envelope);
-        // Flip a byte roughly in the middle of the JSON envelope, likely inside the "data" field.
         envelopeBytes[envelopeBytes.Length / 2] ^= 0xFF;
         var tampered = Convert.ToBase64String(envelopeBytes);
 
-        // Tampering may corrupt the JSON, the base64 field, or the padded plaintext — any of these
-        // should surface as a LicenseDecryptionException, never an unhandled exception.
         Assert.Throws<LicenseDecryptionException>(() => encryptor.Decrypt(tampered, rsa));
     }
 

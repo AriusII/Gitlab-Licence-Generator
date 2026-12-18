@@ -1,13 +1,8 @@
 namespace GitlabLicenseGenerator.Core.Licensing.Catalogs;
 
-/// <summary>
-///     Mirrors ee/app/models/gitlab_subscriptions/features.rb (gitlab-org/gitlab).
-///     These lists represent the license-side feature symbols by plan, including the
-///     *_WITH_USAGE_PING siblings, and are used to map restrictions entries consistently.
-/// </summary>
 public static class LicenseFeatureCatalog
 {
-    private static readonly IReadOnlyList<string> StarterFeatures =
+    private static readonly string[] StarterFeatures =
     [
         "audit_events", "blocked_issues", "blocked_work_items", "board_iteration_lists", "code_owners",
         "code_review_analytics", "full_codequality_report", "group_activity_analytics", "group_bulk_edit",
@@ -18,7 +13,7 @@ public static class LicenseFeatureCatalog
         "wip_limits", "zoekt_code_search", "seat_control", "usage_billing", "group_usage_billing"
     ];
 
-    private static readonly IReadOnlyList<string> PremiumFeatures =
+    private static readonly string[] PremiumFeatures =
     [
         "ai_chat", "ai_catalog", "ai_workflows", "ai_analytics", "admin_audit_log", "agent_managed_resources",
         "agentic_chat", "allow_personal_snippets", "prevent_enterprise_user_account_deletion", "auditor_user",
@@ -61,7 +56,7 @@ public static class LicenseFeatureCatalog
         "built_in_project_templates_enabled", "work_item_association_enforcement"
     ];
 
-    private static readonly IReadOnlyList<string> UltimateFeatures =
+    private static readonly string[] UltimateFeatures =
     [
         "ai_config_chat", "ai_features", "amazon_q", "api_discovery", "api_fuzzing", "auto_rollback",
         "business_logic", "skillguard", "cluster_receptive_agents", "cluster_image_scanning",
@@ -91,26 +86,26 @@ public static class LicenseFeatureCatalog
         "workforce_hierarchies"
     ];
 
-    private static readonly IReadOnlyList<string> StarterFeaturesWithUsagePing =
+    private static readonly string[] StarterFeaturesWithUsagePing =
     [
         "description_diffs", "send_emails_from_admin_area", "repository_size_limit", "maintenance_mode",
         "scoped_issue_board", "contribution_analytics", "group_webhooks", "member_lock", "elastic_search",
         "repository_mirrors"
     ];
 
-    private static readonly IReadOnlyList<string> PremiumFeaturesWithUsagePing =
+    private static readonly string[] PremiumFeaturesWithUsagePing =
     [
         "group_ip_restriction", "issues_analytics", "password_complexity", "group_wikis", "email_additional_text",
         "custom_file_templates_for_namespace", "incident_sla", "export_user_permissions", "cross_project_pipelines",
         "feature_flags_related_issues", "merge_pipelines", "ci_cd_projects", "github_integration"
     ];
 
-    private static readonly IReadOnlyList<string> UltimateFeaturesWithUsagePing =
+    private static readonly string[] UltimateFeaturesWithUsagePing =
     [
         "coverage_fuzzing", "devops_adoption", "group_level_devops_adoption", "instance_level_devops_adoption"
     ];
 
-    private static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> FeaturesByPlan =
+    private static readonly FrozenDictionary<string, string[]> FeaturesByPlan =
         new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
         {
             [LicensePlanCatalog.Starter] = BuildFeatures(
@@ -128,14 +123,14 @@ public static class LicenseFeatureCatalog
                 StarterFeaturesWithUsagePing,
                 PremiumFeaturesWithUsagePing,
                 UltimateFeaturesWithUsagePing)
-        };
+        }.ToFrozenDictionary(kvp => kvp.Key, kvp => kvp.Value.ToArray(), StringComparer.Ordinal);
 
     public static IReadOnlyList<string> FeaturesForPlan(string plan)
     {
         return FeaturesByPlan[LicensePlanCatalog.Normalize(plan)];
     }
 
-    private static IReadOnlyList<string> BuildFeatures(params IReadOnlyList<string>[] lists)
+    private static string[] BuildFeatures(params IReadOnlyList<string>[] lists)
     {
         var merged = new List<string>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -145,6 +140,6 @@ public static class LicenseFeatureCatalog
             if (seen.Add(value))
                 merged.Add(value);
 
-        return merged;
+        return merged.ToArray();
     }
 }

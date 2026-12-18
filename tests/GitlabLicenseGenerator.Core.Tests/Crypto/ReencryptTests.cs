@@ -1,10 +1,5 @@
 namespace GitlabLicenseGenerator.Core.Tests.Crypto;
 
-/// <summary>
-///     Covers ILicenseEncryptor.Reencrypt — the "modify without the private key"
-///     trick: the RSA-wrapped AES key/iv must stay byte-identical while only the
-///     ciphertext changes, using only the public key.
-/// </summary>
 public sealed class ReencryptTests
 {
     [Fact]
@@ -42,7 +37,6 @@ public sealed class ReencryptTests
         var encryptor = new BouncyCastleLicenseEncryptor();
         var envelope = encryptor.Encrypt("""{"a":1}""", rsa);
 
-        // Compiles and succeeds with a public-only RSA instance — no private key material involved.
         var reencrypted = encryptor.Reencrypt(envelope, """{"a":2}""", publicOnly);
 
         Assert.Equal("""{"a":2}""", encryptor.Decrypt(reencrypted, publicOnly));
