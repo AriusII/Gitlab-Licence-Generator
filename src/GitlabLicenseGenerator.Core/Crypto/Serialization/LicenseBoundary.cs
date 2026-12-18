@@ -1,16 +1,7 @@
 namespace GitlabLicenseGenerator.Core.Crypto.Serialization;
 
-/// <summary>
-///     An optional PEM-like "-----BEGIN X LICENSE-----"/"-----END X LICENSE-----" wrapper around a
-///     .gitlab-license file. Not used on the default generation path (GitLab's own generator exports
-///     without a boundary — the real .gitlab-license file is a raw base64 blob), kept for
-///     import/modify fidelity.
-/// </summary>
 public static partial class LicenseBoundary
 {
-    // Both patterns use exactly one capture group deliberately: .NET's Regex.Split includes captured
-    // groups in its result array, which is what lets the plain `.last`/`.first` calls below land on
-    // the correct segment after the split.
     [GeneratedRegex(@"(\A|\r?\n)-*BEGIN .+? LICENSE-*\r?\n")]
     private static partial Regex BoundaryStartRegex();
 

@@ -4,19 +4,6 @@ using GitlabLicenseGenerator.Core.Crypto.Keys;
 
 namespace GitlabLicenseGenerator.Core.Crypto.Services;
 
-/// <summary>
-///     Reproduces GitLab's license encryption envelope bit-for-bit: an AES-128-CBC payload whose key
-///     is wrapped with the raw RSA PKCS#1 v1.5 type-1 "sign-style" primitive (OpenSSL's
-///     private_encrypt/public_decrypt), so licenses generated here are accepted by real GitLab EE
-///     instances and licenses produced by GitLab's own license-generation tooling can be read back here.
-///     .NET's built-in RSA.Encrypt/Decrypt only supports OAEP/PKCS1-type-2 in the
-///     public-encrypt/private-decrypt direction, so the raw type-1 primitive is
-///     delegated to BouncyCastle's Pkcs1Encoding, whose padding type and
-///     encode/decode direction are selected together by (a) which kind of key is
-///     passed to Init (private vs public) and (b) the forEncryption flag — this
-///     exact pairing was verified against the BouncyCastle source before writing
-///     this class.
-/// </summary>
 public sealed class BouncyCastleLicenseEncryptor : ILicenseEncryptor
 {
     private const int AesKeySizeBytes = 16;
@@ -41,7 +28,11 @@ public sealed class BouncyCastleLicenseEncryptor : ILicenseEncryptor
         {
             encryptedKey = rsaCodec.ProcessBlock(aesKey, 0, aesKey.Length);
         }
-        catch (Exception ex) when (ex is InvalidCipherTextException or DataLengthException)
+        catch (InvalidCipherTextException ex)
+        {
+            throw new LicenseKeyException("Failed to encrypt the AES key with the provided private key.", ex);
+        }
+        catch (DataLengthException ex)
         {
             throw new LicenseKeyException("Failed to encrypt the AES key with the provided private key.", ex);
         }
@@ -164,7 +155,11 @@ public sealed class BouncyCastleLicenseEncryptor : ILicenseEncryptor
         {
             aesKey = rsaCodec.ProcessBlock(encryptedKey, 0, encryptedKey.Length);
         }
-        catch (Exception ex) when (ex is InvalidCipherTextException or DataLengthException)
+        catch (InvalidCipherTextException ex)
+        {
+            throw new LicenseDecryptionException("AES encryption key could not be decrypted.", ex);
+        }
+        catch (DataLengthException ex)
         {
             throw new LicenseDecryptionException("AES encryption key could not be decrypted.", ex);
         }

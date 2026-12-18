@@ -1,20 +1,11 @@
-using GitlabLicenseGenerator.Core.Licensing.Mappers;
-using GitlabLicenseGenerator.Core.Licensing.Services;
-
 namespace GitlabLicenseGenerator.Core.Licensing.Models;
 
-/// <summary>
-///     GitLab EE's in-memory license model. Field names, JSON shape (see <see cref="LicenseJsonConverter" />)
-///     and validation rules (see <see cref="LicenseValidator" />) must stay byte-for-byte faithful to
-///     GitLab's own license format so licenses generated here are accepted by real GitLab EE instances.
-/// </summary>
 public sealed class License
 {
     public int Version { get; init; } = 1;
 
     public Dictionary<string, string> Licensee { get; set; } = new(StringComparer.Ordinal);
 
-    /// <summary>Serialized as "issued_at" — the legacy JSON key name GitLab uses for starts_at.</summary>
     public DateOnly? StartsAt { get; set; }
 
     public DateOnly? ExpiresAt { get; set; }
@@ -24,10 +15,6 @@ public sealed class License
 
     public DateTimeOffset? NextSyncAt { get; set; }
 
-    /// <summary>
-    ///     Only serialized when <see cref="NextSyncAt" /> is present — NOT gated on its own presence. This is a
-    ///     GitLab license JSON serialization quirk, not a general rule.
-    /// </summary>
     public DateTimeOffset? LastSyncedAt { get; set; }
 
     public DateTimeOffset? ActivatedAt { get; set; }
@@ -38,7 +25,6 @@ public sealed class License
     public bool SeatReconciliationEnabled { get; set; }
     public bool OperationalMetricsEnabled { get; set; }
 
-    /// <summary>GitLab default: true unless the license JSON explicitly sets it false.</summary>
     public bool ContractOveragesAllowed { get; set; } = true;
 
     public bool GeneratedFromCustomersDot { get; set; }
@@ -47,10 +33,6 @@ public sealed class License
 
     public LicenseRestrictions? Restrictions { get; set; }
 
-    /// <summary>
-    ///     Unknown top-level JSON fields preserved during read/write round-trips so newer GitLab license
-    ///     attributes survive even before this model learns them explicitly.
-    /// </summary>
     public Dictionary<string, JsonElement> UnknownFields { get; } = new(StringComparer.Ordinal);
 
     public bool WillExpire => ExpiresAt is not null;
@@ -67,7 +49,6 @@ public sealed class License
 
     public bool Restricted => Restrictions is not null && Restrictions.Count >= 1;
 
-    /// <summary>Never use "GitLab Inc." as a sample company — this waives the expires_at requirement.</summary>
     public bool GlTeamLicense =>
         LicenseeValue("Company").Contains("gitlab", StringComparison.OrdinalIgnoreCase)
         && LicenseeValue("Email").EndsWith("@gitlab.com", StringComparison.Ordinal);

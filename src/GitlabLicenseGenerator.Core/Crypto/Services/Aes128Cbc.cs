@@ -1,10 +1,5 @@
 namespace GitlabLicenseGenerator.Core.Crypto.Services;
 
-/// <summary>
-///     AES-128-CBC/PKCS7 — the cipher GitLab's license encryption uses, matching OpenSSL's
-///     <c>AES128</c> in <c>:CBC</c> mode (the .NET default padding is already PKCS7, byte-compatible
-///     with OpenSSL).
-/// </summary>
 internal static class Aes128Cbc
 {
     public static byte[] Encrypt(byte[] key, byte[] iv, byte[] plaintext)

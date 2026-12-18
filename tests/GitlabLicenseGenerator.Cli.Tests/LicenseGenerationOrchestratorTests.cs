@@ -15,8 +15,7 @@ public sealed class LicenseGenerationOrchestratorTests
             File.WriteAllText(options.PublicKeyPath, "existing-public");
             var originalPublicContents = File.ReadAllText(options.PublicKeyPath);
 
-            var exitCode = new LicenseGenerationOrchestrator()
-                .Generate(options, TextWriter.Null, TextWriter.Null);
+            var exitCode = LicenseGenerationOrchestrator.Generate(options, TextWriter.Null, TextWriter.Null);
 
             Assert.Equal(LicenseGenerationExitCode.IncompleteKeyPair, exitCode);
             Assert.Equal(originalPublicContents, File.ReadAllText(options.PublicKeyPath));
@@ -38,8 +37,7 @@ public sealed class LicenseGenerationOrchestratorTests
             File.WriteAllText(options.PrivateKeyPath, "existing-private");
             var originalPrivateContents = File.ReadAllText(options.PrivateKeyPath);
 
-            var exitCode = new LicenseGenerationOrchestrator()
-                .Generate(options, TextWriter.Null, TextWriter.Null);
+            var exitCode = LicenseGenerationOrchestrator.Generate(options, TextWriter.Null, TextWriter.Null);
 
             Assert.Equal(LicenseGenerationExitCode.IncompleteKeyPair, exitCode);
             Assert.Equal(originalPrivateContents, File.ReadAllText(options.PrivateKeyPath));
@@ -65,8 +63,7 @@ public sealed class LicenseGenerationOrchestratorTests
             var initialPublic = File.ReadAllText(options.PublicKeyPath);
             options.RegenerateKeys = true;
 
-            var exitCode = new LicenseGenerationOrchestrator()
-                .Generate(options, TextWriter.Null, TextWriter.Null);
+            var exitCode = LicenseGenerationOrchestrator.Generate(options, TextWriter.Null, TextWriter.Null);
 
             Assert.Equal(LicenseGenerationExitCode.IncompleteKeyPair, exitCode);
             Assert.Equal(initialPrivate, File.ReadAllText(options.PrivateKeyPath));
@@ -86,8 +83,7 @@ public sealed class LicenseGenerationOrchestratorTests
         {
             var options = CreateOptions(tempRoot);
 
-            var exitCode = new LicenseGenerationOrchestrator()
-                .Generate(options, TextWriter.Null, TextWriter.Null);
+            var exitCode = LicenseGenerationOrchestrator.Generate(options, TextWriter.Null, TextWriter.Null);
 
             Assert.Equal(LicenseGenerationExitCode.Success, exitCode);
             Assert.True(File.Exists(options.PublicKeyPath));

@@ -2,36 +2,30 @@ using GitlabLicenseGenerator.Core.Licensing.Models;
 
 namespace GitlabLicenseGenerator.Core.Licensing.Mappers;
 
-/// <summary>
-///     Hand-written converter for GitLab's license JSON shape, because the schema has cross-field
-///     conditional rules plain JsonPropertyName / JsonIgnoreCondition attributes cannot express —
-///     most notably that `last_synced_at` is emitted only when `next_sync_at` is present, not when
-///     `last_synced_at` itself is present.
-/// </summary>
 public sealed class LicenseJsonConverter : JsonConverter<License>
 {
     private const string DateFormat = "yyyy-MM-dd";
     private const string DateTimeFormat = "yyyy-MM-ddTHH:mm:sszzz";
 
-    private static readonly IReadOnlySet<string> KnownLicenseFields = new HashSet<string>(StringComparer.Ordinal)
+    private static readonly FrozenSet<string> KnownLicenseFields = new HashSet<string>(StringComparer.Ordinal)
     {
         "version", "licensee", "issued_at", "expires_at", "notify_admins_at", "notify_users_at", "block_changes_at",
         "next_sync_at", "last_synced_at", "activated_at", "cloud_licensing_enabled", "offline_cloud_licensing_enabled",
         "auto_renew_enabled", "seat_reconciliation_enabled", "operational_metrics_enabled", "contract_overages_allowed",
         "generated_from_customers_dot", "generated_from_cancellation", "temporary_extension", "restrictions"
-    };
+    }.ToFrozenSet(StringComparer.Ordinal);
 
-    private static readonly HashSet<string> KnownRestrictionFields = new(StringComparer.Ordinal)
+    private static readonly FrozenSet<string> KnownRestrictionFields = new HashSet<string>(StringComparer.Ordinal)
     {
         "plan", "active_user_count", "id", "previous_user_count", "trueup_quantity", "trueup_from", "trueup_to",
         "trueup_period_seat_count", "subscription_id", "subscription_name", "trial", "reconciliation_completed",
         "add_ons", "add_on_products"
-    };
+    }.ToFrozenSet(StringComparer.Ordinal);
 
-    private static readonly IReadOnlySet<string> KnownAddOnPurchaseFields = new HashSet<string>(StringComparer.Ordinal)
+    private static readonly FrozenSet<string> KnownAddOnPurchaseFields = new HashSet<string>(StringComparer.Ordinal)
     {
         "quantity", "started_on", "expires_on", "purchase_xid", "trial"
-    };
+    }.ToFrozenSet(StringComparer.Ordinal);
 
     public override void Write(Utf8JsonWriter writer, License value, JsonSerializerOptions options)
     {
@@ -309,7 +303,7 @@ public sealed class LicenseJsonConverter : JsonConverter<License>
     private static void WriteUnknownFields(
         Utf8JsonWriter writer,
         IReadOnlyDictionary<string, JsonElement> unknownFields,
-        IReadOnlySet<string> knownFieldNames)
+        FrozenSet<string> knownFieldNames)
     {
         foreach (var (name, value) in unknownFields)
         {

@@ -38,8 +38,8 @@ public static class LicenseAddOnEntitlementService
             {
                 Name = name,
                 Quantity = activePurchases.Sum(p => p.Quantity),
-                StartedOn = activePurchases.Where(p => p.StartedOn is not null).Select(p => p.StartedOn!.Value).Min(),
-                ExpiresOn = activePurchases.Where(p => p.ExpiresOn is not null).Select(p => p.ExpiresOn!.Value).Max(),
+                StartedOn = activePurchases.Min(p => p.StartedOn),
+                ExpiresOn = activePurchases.Max(p => p.ExpiresOn),
                 PurchaseXid = activePurchases.Select(p => p.PurchaseXid).FirstOrDefault(v => !string.IsNullOrWhiteSpace(v)),
                 Trial = activePurchases.All(p => p.Trial)
             };

@@ -2,12 +2,6 @@ using GitlabLicenseGenerator.Core.Crypto.Exceptions;
 
 namespace GitlabLicenseGenerator.Core.Crypto.Keys;
 
-/// <summary>
-///     Bridges BCL <see cref="RSA" /> keys (used for PEM I/O) to the BouncyCastle
-///     key types needed for the raw PKCS#1 v1.5 type-1 RSA primitive.
-///     <see cref="RSAParameters" /> byte arrays are already big-endian, matching
-///     BouncyCastle's <see cref="BigInteger(int, byte[])" /> magnitude format.
-/// </summary>
 internal static class RsaKeyConversion
 {
     public static RsaKeyParameters ToBouncyCastlePublicKey(RSA rsa)

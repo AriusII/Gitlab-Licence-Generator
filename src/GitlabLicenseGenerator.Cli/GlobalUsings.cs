@@ -1,6 +1,4 @@
-﻿// Global using directives
-
-global using System.Security.Cryptography;
+﻿global using System.Security.Cryptography;
 global using GitlabLicenseGenerator.Cli;
 global using GitlabLicenseGenerator.Core.Crypto;
 global using GitlabLicenseGenerator.Core.Licensing;

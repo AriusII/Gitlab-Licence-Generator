@@ -1,10 +1,5 @@
 namespace GitlabLicenseGenerator.Core.Tests.Crypto;
 
-/// <summary>
-///     Fast, always-on smoke test exercising the actual repo-committed
-///     keys/private.key + keys/public.key (not ephemeral ones), catching any
-///     PEM-parsing quirk specific to those exact files.
-/// </summary>
 public sealed class CommittedKeysRoundTripTests
 {
     private static string FixturePath(string fileName)

@@ -8,7 +8,7 @@ namespace GitlabLicenseGenerator.Cli;
 
 internal sealed class LicenseGenerationOrchestrator
 {
-    public LicenseGenerationExitCode Generate(LicenseGenerationOptions options, TextWriter output, TextWriter error)
+    public static LicenseGenerationExitCode Generate(LicenseGenerationOptions options, TextWriter output, TextWriter error)
     {
         try
         {

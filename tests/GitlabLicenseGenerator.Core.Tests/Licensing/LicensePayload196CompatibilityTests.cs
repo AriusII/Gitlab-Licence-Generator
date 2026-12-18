@@ -90,15 +90,15 @@ public sealed class LicensePayload196CompatibilityTests
     {
         var addOns = LicenseAddOnCatalog.AllAddOnProducts;
 
-        Assert.Contains("duo_pro", addOns);
-        Assert.Contains("duo_enterprise", addOns);
-        Assert.Contains("duo_amazon_q", addOns);
-        Assert.Contains("duo_core", addOns);
-        Assert.Contains("self_hosted_dap", addOns);
-        Assert.Contains("gitlab_credits", addOns);
-        Assert.Contains("secrets_manager", addOns);
-        Assert.Contains("flex_offline", addOns);
-        Assert.Contains("orbit_promo", addOns);
+        Assert.Contains("duo_pro", (IEnumerable<string>)addOns);
+        Assert.Contains("duo_enterprise", (IEnumerable<string>)addOns);
+        Assert.Contains("duo_amazon_q", (IEnumerable<string>)addOns);
+        Assert.Contains("duo_core", (IEnumerable<string>)addOns);
+        Assert.Contains("self_hosted_dap", (IEnumerable<string>)addOns);
+        Assert.Contains("gitlab_credits", (IEnumerable<string>)addOns);
+        Assert.Contains("secrets_manager", (IEnumerable<string>)addOns);
+        Assert.Contains("flex_offline", (IEnumerable<string>)addOns);
+        Assert.Contains("orbit_promo", (IEnumerable<string>)addOns);
         Assert.DoesNotContain("work_item_association_enforcement", LicenseFeatureCatalog.FeaturesForPlan("premium"));
         Assert.DoesNotContain("workforce_hierarchies", LicenseFeatureCatalog.FeaturesForPlan("ultimate"));
     }

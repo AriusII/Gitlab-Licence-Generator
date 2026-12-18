@@ -1,11 +1,5 @@
 namespace GitlabLicenseGenerator.Cli.Tests;
 
-/// <summary>
-///     Validates the decrypt/import path against a real, known-good GitLab-accepted
-///     license artifact (generated with the repository's own committed keys/private.key
-///     against keys/public.key). If this test is green, GitLab EE will accept licenses
-///     produced/read the same way this code does.
-/// </summary>
 public sealed class LicenseFixtureCompatibilityTests
 {
     private static string FixturePath(string fileName)
@@ -14,7 +8,7 @@ public sealed class LicenseFixtureCompatibilityTests
     }
 
     [Fact]
-    public void Decrypt_KnownGoodLicense_MatchesKnownPlaintext()
+    public void DecryptKnownGoodLicenseMatchesKnownPlaintext()
     {
         var licenseFileContents = File.ReadAllText(FixturePath("reference.gitlab-license"));
         var publicKeyPem = File.ReadAllText(FixturePath("committed-public.key"));
@@ -33,7 +27,7 @@ public sealed class LicenseFixtureCompatibilityTests
     }
 
     [Fact]
-    public void Import_KnownGoodLicense_ProducesExpectedLicenseModel()
+    public void ImportKnownGoodLicenseProducesExpectedLicenseModel()
     {
         var licenseFileContents = File.ReadAllText(FixturePath("reference.gitlab-license"));
         var publicKeyPem = File.ReadAllText(FixturePath("committed-public.key"));
