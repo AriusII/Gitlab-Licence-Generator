@@ -72,7 +72,7 @@ jobs:
       - name: Set up .NET
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
 
       - name: Restore
         run: dotnet restore GitlabLicenseGenerator.slnx
@@ -81,7 +81,7 @@ jobs:
         run: dotnet build GitlabLicenseGenerator.slnx --no-restore -c Release
 
       - name: Test
-        # --solution (not a positional path) because global.json pins the SDK 10+ Microsoft.Testing.Platform
+        # --solution (not a positional path) because global.json pins the SDK 11+ Microsoft.Testing.Platform
         # runner. --report-trx isn't used since neither test project references TrxReport yet.
         run: dotnet test --solution GitlabLicenseGenerator.slnx --no-build -c Release --results-directory TestResults
 
