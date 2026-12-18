@@ -28,8 +28,16 @@ public static class LicenseCodec
     {
         var boundaryStripped = LicenseBoundary.RemoveBoundary(licenseFileContents);
         var json = (encryptor ?? DefaultEncryptor).Decrypt(boundaryStripped, publicKey);
-        return JsonSerializer.Deserialize<License>(json, LicenseJsonOptions.Default)
-               ?? throw new LicenseDecryptionException("License data is invalid JSON.");
+
+        try
+        {
+            return JsonSerializer.Deserialize<License>(json, LicenseJsonOptions.Default)
+                   ?? throw new LicenseDecryptionException("License data is invalid JSON.");
+        }
+        catch (JsonException ex)
+        {
+            throw new LicenseDecryptionException("License data is invalid JSON.", ex);
+        }
     }
 
     public static string ToJson(License license, bool indented = false)

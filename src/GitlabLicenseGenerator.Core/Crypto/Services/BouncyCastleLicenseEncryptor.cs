@@ -21,6 +21,7 @@ public sealed class BouncyCastleLicenseEncryptor : ILicenseEncryptor
 {
     private const int AesKeySizeBytes = 16;
     private const int AesIvSizeBytes = 16;
+    private const int AesBlockSizeBytes = 16;
 
     public string Encrypt(string plaintextJson, RSA privateKey)
     {
@@ -59,15 +60,12 @@ public sealed class BouncyCastleLicenseEncryptor : ILicenseEncryptor
         ArgumentNullException.ThrowIfNull(licenseFileContents);
         ArgumentNullException.ThrowIfNull(publicKey);
 
-        var envelope = ParseEnvelope(licenseFileContents);
-
-        var encryptedData = Convert.FromBase64String(envelope.Data);
-        var aesKey = RecoverAesKey(envelope.Key, publicKey);
-        var aesIv = Convert.FromBase64String(envelope.Iv);
+        var envelope = ParseEnvelope(licenseFileContents, publicKey.KeySize / 8);
+        var aesKey = RecoverAesKey(envelope.EncryptedKeyBytes, publicKey);
 
         try
         {
-            var plaintext = Aes128Cbc.Decrypt(aesKey, aesIv, encryptedData);
+            var plaintext = Aes128Cbc.Decrypt(aesKey, envelope.IvBytes, envelope.CiphertextBytes);
             return Encoding.UTF8.GetString(plaintext);
         }
         catch (CryptographicException ex)
@@ -82,18 +80,25 @@ public sealed class BouncyCastleLicenseEncryptor : ILicenseEncryptor
         ArgumentNullException.ThrowIfNull(newPlaintextJson);
         ArgumentNullException.ThrowIfNull(publicKey);
 
-        var envelope = ParseEnvelope(licenseFileContents);
-        var aesKey = RecoverAesKey(envelope.Key, publicKey);
-        var aesIv = Convert.FromBase64String(envelope.Iv);
+        var envelope = ParseEnvelope(licenseFileContents, publicKey.KeySize / 8);
+        var aesKey = RecoverAesKey(envelope.EncryptedKeyBytes, publicKey);
 
-        var ciphertext = Aes128Cbc.Encrypt(aesKey, aesIv, Encoding.UTF8.GetBytes(newPlaintextJson));
+        byte[] ciphertext;
+        try
+        {
+            ciphertext = Aes128Cbc.Encrypt(aesKey, envelope.IvBytes, Encoding.UTF8.GetBytes(newPlaintextJson));
+        }
+        catch (CryptographicException ex)
+        {
+            throw new LicenseDecryptionException("Encryption data is invalid.", ex);
+        }
 
         var newEnvelope = envelope with { Data = Convert.ToBase64String(ciphertext) };
         var newEnvelopeJson = JsonSerializer.SerializeToUtf8Bytes(newEnvelope);
         return Convert.ToBase64String(newEnvelopeJson);
     }
 
-    private static LicenseEnvelope ParseEnvelope(string licenseFileContents)
+    private static ParsedLicenseEnvelope ParseEnvelope(string licenseFileContents, int expectedEncryptedKeyLength)
     {
         byte[] envelopeJson;
         try
@@ -121,13 +126,35 @@ public sealed class BouncyCastleLicenseEncryptor : ILicenseEncryptor
             || string.IsNullOrEmpty(envelope.Iv))
             throw new LicenseDecryptionException("Required field missing from encryption data.");
 
-        return envelope;
+        var ciphertext = DecodeFieldBase64(envelope.Data, "data");
+        if (ciphertext.Length == 0 || ciphertext.Length % AesBlockSizeBytes != 0)
+            throw new LicenseDecryptionException("AES encrypted data is invalid.");
+
+        var encryptedKey = DecodeFieldBase64(envelope.Key, "key");
+        if (encryptedKey.Length != expectedEncryptedKeyLength)
+            throw new LicenseDecryptionException("RSA-wrapped AES key length is invalid.");
+
+        var iv = DecodeFieldBase64(envelope.Iv, "iv");
+        if (iv.Length != AesIvSizeBytes)
+            throw new LicenseDecryptionException("AES IV length is invalid.");
+
+        return new ParsedLicenseEnvelope(envelope.Data, envelope.Key, envelope.Iv, ciphertext, encryptedKey, iv);
     }
 
-    private static byte[] RecoverAesKey(string encryptedKeyBase64, RSA publicKey)
+    private static byte[] DecodeFieldBase64(string value, string fieldName)
     {
-        var encryptedKey = Convert.FromBase64String(encryptedKeyBase64);
+        try
+        {
+            return Convert.FromBase64String(value);
+        }
+        catch (FormatException ex)
+        {
+            throw new LicenseDecryptionException($"Encryption data field '{fieldName}' is invalid base64.", ex);
+        }
+    }
 
+    private static byte[] RecoverAesKey(byte[] encryptedKey, RSA publicKey)
+    {
         var keyParams = RsaKeyConversion.ToBouncyCastlePublicKey(publicKey);
         var rsaCodec = new Pkcs1Encoding(new RsaEngine());
         rsaCodec.Init(false, keyParams);
@@ -151,4 +178,12 @@ public sealed class BouncyCastleLicenseEncryptor : ILicenseEncryptor
         [property: JsonPropertyName("data")] string Data,
         [property: JsonPropertyName("key")] string Key,
         [property: JsonPropertyName("iv")] string Iv);
+
+    private sealed record ParsedLicenseEnvelope(
+        [property: JsonPropertyName("data")] string Data,
+        [property: JsonPropertyName("key")] string Key,
+        [property: JsonPropertyName("iv")] string Iv,
+        byte[] CiphertextBytes,
+        byte[] EncryptedKeyBytes,
+        byte[] IvBytes);
 }

@@ -65,7 +65,7 @@ docker run --rm \
   ghcr.io/lakr233/gitlab-license-generator:main
 ```
 
-Sans monter `./keys`, le conteneur utilise simplement sa paire de clés par défaut intégrée (déterministe, identique à chaque exécution). Ne montez `./keys` que si vous souhaitez conserver, d'une exécution à l'autre, une paire *régénérée* qui vous soit propre (voir `RegenerateKeys` ci-dessous) — sinon, ce montage est facultatif. Dans tous les cas, chaque exécution copie la clé publique utilisée dans `./output/`, à côté de la licence générée — c'est la seule clé dont GitLab a besoin ; la clé privée reste sous `./keys/`.
+Sans monter `./keys`, le conteneur utilise simplement sa paire de clés par défaut intégrée (déterministe, identique à chaque exécution). Montez `./keys` si vous voulez conserver votre propre paire d'une exécution à l'autre ; la génération n'a lieu que si les deux fichiers de clés sont absents (voir `RegenerateKeys` ci-dessous). Dans tous les cas, chaque exécution copie la clé publique utilisée dans `./output/`, à côté de la licence générée — c'est la seule clé dont GitLab a besoin ; la clé privée reste sous `./keys/`.
 
 ### Option C — depuis les sources (SDK .NET 11 requis)
 
@@ -105,7 +105,7 @@ Tous les paramètres se trouvent dans la section `License` du fichier `appsettin
 | `IncludeAddOns` | `true` | Accorde également tous les add-ons GitLab Duo / basés sur des sièges |
 | `PublicKeyPath` | `keys/public.key` | Emplacement de lecture/écriture de la clé publique RSA — le dépôt fournit une paire par défaut à cet emplacement |
 | `PrivateKeyPath` | `keys/private.key` | Emplacement de lecture/écriture de la clé privée RSA — le dépôt fournit une paire par défaut à cet emplacement |
-| `RegenerateKeys` | `false` | Définissez `true` une fois pour remplacer la paire par défaut partagée par une paire fraîche qui vous soit propre |
+| `RegenerateKeys` | `false` | Demande une régénération uniquement si les deux fichiers de clés sont absents ; aucune clé existante n'est supprimée ni écrasée automatiquement |
 | `OutputPath` | `output/result.gitlab-license` | Emplacement d'écriture du fichier de licence chiffré (la clé publique utilisée y est copiée à côté — GitLab n'a jamais besoin de la clé privée) |
 | `PlainLicensePath` | `output/license.json` | Copie en clair optionnelle du JSON de la licence, pour inspection |
 
@@ -118,7 +118,7 @@ export License__ExpireYear=2100
 
 ### Note de sécurité : la paire de clés par défaut partagée
 
-`keys/private.key` et `keys/public.key` sont commitées dans ce dépôt afin qu'il fonctionne immédiatement après un clone ou un fork, sans étape de génération. Cela signifie aussi que **chaque clone et chaque fork partagent exactement la même paire de clés** — n'importe qui peut déchiffrer/re-signer un fichier `.gitlab-license` avec elle. En pratique, il s'agit d'un compromis à faible risque pour l'usage réel de cet outil : installer une clé publique personnalisée sur une instance GitLab exige déjà un accès root/administrateur à cette instance, de sorte que la paire partagée ne donne accès à rien qu'un attaquant n'aurait pas déjà besoin de privilèges plus élevés pour obtenir. Cela reste néanmoins destiné **uniquement à un usage local/de développement** — si vous souhaitez une paire de clés que vous seul possédez, supprimez `keys/private.key` et `keys/public.key` (ou définissez `License__RegenerateKeys=true` pour une exécution) avant de générer la licence que vous allez réellement installer. Chaque exécution copie également la clé publique utilisée dans le répertoire `output/` (ignoré par Git), à côté de la licence — il s'agit d'une simple copie de confort locale de la même clé publique décrite ci-dessus, et non d'une clé nouvelle ou supplémentaire, ce qui ne change donc rien à la posture de sécurité. La clé privée n'est jamais copiée hors de `keys/`.
+`keys/private.key` et `keys/public.key` sont commitées dans ce dépôt afin qu'il fonctionne immédiatement après un clone ou un fork, sans étape de génération. Cela signifie aussi que **chaque clone et chaque fork partagent exactement la même paire de clés** — n'importe qui peut déchiffrer/re-signer un fichier `.gitlab-license` avec elle. En pratique, il s'agit d'un compromis à faible risque pour l'usage réel de cet outil : installer une clé publique personnalisée sur une instance GitLab exige déjà un accès root/administrateur à cette instance, de sorte que la paire partagée ne donne accès à rien qu'un attaquant n'aurait pas déjà besoin de privilèges plus élevés pour obtenir. Cela reste néanmoins destiné **uniquement à un usage local/de développement** — si vous souhaitez une paire de clés que vous seul possédez, déplacez/supprimez d'abord les deux fichiers de clés puis lancez avec `License__RegenerateKeys=true` pour générer une nouvelle paire. Les clés existantes ne sont jamais supprimées ni écrasées automatiquement. Chaque exécution copie également la clé publique utilisée dans le répertoire `output/` (ignoré par Git), à côté de la licence — il s'agit d'une simple copie de confort locale de la même clé publique décrite ci-dessus, et non d'une clé nouvelle ou supplémentaire, ce qui ne change donc rien à la posture de sécurité. La clé privée n'est jamais copiée hors de `keys/`.
 
 ## Installer la licence
 

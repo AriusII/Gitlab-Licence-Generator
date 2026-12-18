@@ -65,7 +65,7 @@ docker run --rm \
   ghcr.io/lakr233/gitlab-license-generator:main
 ```
 
-Without mounting `./keys`, the container just uses its baked-in default key pair (deterministic, same every run). Mount `./keys` only if you want to persist a *regenerated* pair of your own across runs (see `RegenerateKeys` below) — otherwise it's optional. Either way, every run copies the public key it used into `./output/` next to the generated license — that's the only key material GitLab itself needs; the private key stays under `./keys/`.
+Without mounting `./keys`, the container just uses its baked-in default key pair (deterministic, same every run). Mount `./keys` if you want to persist your own pair across runs; generation only happens when both key files are missing (see `RegenerateKeys` below). Either way, every run copies the public key it used into `./output/` next to the generated license — that's the only key material GitLab itself needs; the private key stays under `./keys/`.
 
 ### Option C — from source (.NET 11 SDK required)
 
@@ -105,7 +105,7 @@ All settings live in the `License` section of `appsettings.json` (`src/GitlabLic
 | `IncludeAddOns` | `true` | Also grant every GitLab Duo / seat-based add-on |
 | `PublicKeyPath` | `keys/public.key` | Where the RSA public key is read from/written to — the repository ships a default pair here |
 | `PrivateKeyPath` | `keys/private.key` | Where the RSA private key is read from/written to — the repository ships a default pair here |
-| `RegenerateKeys` | `false` | Set `true` once to replace the shared default pair with a fresh, private one of your own |
+| `RegenerateKeys` | `false` | Requests key regeneration only when both key files are missing; it never deletes or overwrites an existing key file |
 | `OutputPath` | `output/result.gitlab-license` | Where the encrypted license file is written (the public key used is copied alongside it — GitLab never needs the private key) |
 | `PlainLicensePath` | `output/license.json` | Optional plaintext copy of the license JSON, for inspection |
 
@@ -118,7 +118,7 @@ export License__ExpireYear=2100
 
 ### Security note: the shared default key pair
 
-`keys/private.key` and `keys/public.key` are committed to this repository so it works immediately after a clone/fork, with no generation step. That also means **every clone and fork shares the exact same key pair** — anyone can decrypt/re-sign a `.gitlab-license` file with it. In practice this is a low-risk trade-off for this tool's actual use case: installing a custom public key on a GitLab instance already requires root/admin access to that instance, so the shared pair doesn't hand out anything an attacker wouldn't already need higher privileges to obtain. It is still meant for **local/development use only** — if you want a key pair only you have, delete `keys/private.key` and `keys/public.key` (or set `License__RegenerateKeys=true` for one run) before generating the license you'll actually install. Every run also copies whichever public key it used into the (gitignored) `output/` directory alongside the license — that's a local convenience copy of the same public key described above, not a new or additional one, so it doesn't change the posture. The private key is never copied out of `keys/`.
+`keys/private.key` and `keys/public.key` are committed to this repository so it works immediately after a clone/fork, with no generation step. That also means **every clone and fork shares the exact same key pair** — anyone can decrypt/re-sign a `.gitlab-license` file with it. In practice this is a low-risk trade-off for this tool's actual use case: installing a custom public key on a GitLab instance already requires root/admin access to that instance, so the shared pair doesn't hand out anything an attacker wouldn't already need higher privileges to obtain. It is still meant for **local/development use only** — if you want a key pair only you have, move/remove both key files first, then run with `License__RegenerateKeys=true` to generate a fresh pair. Existing key files are never deleted or overwritten automatically. Every run also copies whichever public key it used into the (gitignored) `output/` directory alongside the license — that's a local convenience copy of the same public key described above, not a new or additional one, so it doesn't change the posture. The private key is never copied out of `keys/`.
 
 ## Install the license
 

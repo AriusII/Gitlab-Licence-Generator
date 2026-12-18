@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <ItemGroup>
+        <ProjectReference Include="..\..\src\GitlabLicenseGenerator.Cli\GitlabLicenseGenerator.Cli.csproj"/>
         <ProjectReference Include="..\..\src\GitlabLicenseGenerator.Core\GitlabLicenseGenerator.Core.csproj"/>
     </ItemGroup>
 
