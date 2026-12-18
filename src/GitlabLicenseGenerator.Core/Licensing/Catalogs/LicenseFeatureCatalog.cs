@@ -1,10 +1,5 @@
 namespace GitlabLicenseGenerator.Core.Licensing.Catalogs;
 
-/// <summary>
-///     Mirrors ee/app/models/gitlab_subscriptions/features.rb (gitlab-org/gitlab).
-///     These lists represent the license-side feature symbols by plan, including the
-///     *_WITH_USAGE_PING siblings, and are used to map restrictions entries consistently.
-/// </summary>
 public static class LicenseFeatureCatalog
 {
     private static readonly IReadOnlyList<string> StarterFeatures =
@@ -58,7 +53,7 @@ public static class LicenseFeatureCatalog
         "glab_ask_git_command", "generate_commit_message", "summarize_new_merge_request", "summarize_review",
         "generate_description", "summarize_comments", "review_merge_request", "board_status_lists",
         "disable_invite_members", "self_hosted_models", "native_secrets_management",
-        "built_in_project_templates_enabled", "work_item_association_enforcement"
+        "built_in_project_templates_enabled"
     ];
 
     private static readonly IReadOnlyList<string> UltimateFeatures =
@@ -87,8 +82,7 @@ public static class LicenseFeatureCatalog
         "ssh_key_expiration_policy", "summarize_mr_changes", "stale_runner_cleanup_for_namespace", "status_page",
         "suggested_reviewers", "subepics", "observability", "unique_project_download_limit",
         "vulnerability_finding_signatures", "container_scanning_for_registry", "secret_detection_validity_checks",
-        "security_exclusions", "security_scans_api", "observability_alerts", "license_information_source",
-        "workforce_hierarchies"
+        "security_exclusions", "security_scans_api", "observability_alerts", "license_information_source"
     ];
 
     private static readonly IReadOnlyList<string> StarterFeaturesWithUsagePing =

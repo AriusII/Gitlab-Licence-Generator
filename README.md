@@ -192,8 +192,9 @@ docker compose -f examples/docker-compose.gitlab-ee-19.3.yml up -d
 
 - **`GitlabLicenseGenerator.Core/Crypto`** — RSA key generation and the license encryption envelope (GitLab encrypts its license JSON with an RSA/AES scheme; the public half ships with GitLab, the private half stays with whoever issues licenses).
 - **`GitlabLicenseGenerator.Core/Licensing`** — builds, validates, serializes and exports the license:
-  - `LicenseFeatureCatalog` — every EE Ultimate feature symbol GitLab's own `FEATURES_BY_PLAN` maps to the `ultimate` plan.
+  - `LicenseFeatureCatalog` — mirrors GitLab EE 19.6.4/19.6.x `GitlabSubscriptions::Features` (`FEATURES_BY_PLAN`) for `starter`, `premium` and `ultimate`.
   - `LicenseAddOnCatalog` / `LicenseAddOnPurchase` — the seat-based add-on mechanism (`restrictions.add_on_products`) granting GitLab Duo Pro, Duo Enterprise, Duo with Amazon Q, Duo Core, Duo Agent Platform Self-Hosted, GitLab Credits, Secrets Manager, Flex Offline and Orbit Promo. This only provisions on an **offline cloud license** (`cloud_licensing_enabled` + `offline_cloud_licensing_enabled`, both always set by this tool).
+  - `LicenseAddOnEntitlementService` — derives active add-on entitlements from multi-purchase payloads (active-date filtering, quantity consolidation, trial aggregation and Duo Enterprise-over-Pro precedence).
   - `LicenseFactory` — combines the above into one maximal-permissions `License`.
   - `LicenseValidator` / `LicenseCodec` / `LicenseJsonConverter` — validation, GitLab-compatible JSON shape (including safe unknown-field round-tripping), encryption/export.
 
