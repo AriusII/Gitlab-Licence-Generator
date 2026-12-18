@@ -21,7 +21,7 @@ public sealed class LicenseJsonConverter : JsonConverter<License>
         "generated_from_customers_dot", "generated_from_cancellation", "temporary_extension", "restrictions"
     };
 
-    private static readonly IReadOnlySet<string> KnownRestrictionFields = new HashSet<string>(StringComparer.Ordinal)
+    private static readonly HashSet<string> KnownRestrictionFields = new(StringComparer.Ordinal)
     {
         "plan", "active_user_count", "id", "previous_user_count", "trueup_quantity", "trueup_from", "trueup_to",
         "trueup_period_seat_count", "subscription_id", "subscription_name", "trial", "reconciliation_completed",
