@@ -48,7 +48,7 @@ on:
         required: true
         default: '2500'
       include_add_ons:
-        description: Include every GitLab Duo / seat-based add-on (restrictions.add_on_products)
+        description: Include every GitLab Duo / seat-based purchases (Duo Enterprise is selected; Amazon Q is excluded)
         type: boolean
         default: true
       include_plaintext_json:
@@ -109,13 +109,81 @@ jobs:
         if: ${{ runner.os == 'Linux' }}
         run: docker build --tag gitlab-license-generator:ci .
 
+      - name: Verify Docker image default license profile
+        if: ${{ runner.os == 'Linux' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          keys_dir="$RUNNER_TEMP/glgen-image-default/keys"
+          output_dir="$RUNNER_TEMP/glgen-image-default/output"
+          mkdir -p "$keys_dir" "$output_dir"
+          container_output=$(docker run --rm \
+            --volume "$keys_dir:/license-generator/keys" \
+            --volume "$output_dir:/license-generator/output" \
+            gitlab-license-generator:ci)
+          printf '%s\n' "$container_output"
+          [[ "$container_output" == *"selection: duo_enterprise"* ]]
+          jq -e '
+            .restrictions.plan == "ultimate"
+            and .restrictions.active_user_count == 2147483647
+            and (.restrictions.add_on_products | has("duo_enterprise"))
+            and (.restrictions.add_on_products | has("self_hosted_dap"))
+            and ((.restrictions.add_on_products | has("duo_amazon_q")) | not)
+            and ([.restrictions.add_on_products[]] | all(length == 1 and .[0].quantity == 1000000))
+            and .restrictions.add_on_products.duo_enterprise[0].purchase_xid == "poc-duo_enterprise"
+            and .restrictions.add_on_products.duo_enterprise[0].started_on == "1976-04-01"
+            and .restrictions.add_on_products.duo_enterprise[0].expires_on == "2500-04-01"
+            and .restrictions.add_on_products.self_hosted_dap[0].purchase_xid == "poc-self_hosted_dap"
+            and .restrictions.add_on_products.self_hosted_dap[0].started_on == "1976-04-01"
+            and .restrictions.add_on_products.self_hosted_dap[0].expires_on == "2500-04-01"
+          ' "$output_dir/license.json"
+
+      - name: Verify Docker image allows disabling add-on purchases
+        if: ${{ runner.os == 'Linux' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          keys_dir="$RUNNER_TEMP/glgen-image-default/keys"
+          output_dir="$RUNNER_TEMP/glgen-image-disabled/output"
+          mkdir -p "$output_dir"
+          docker run --rm \
+            --env License__IncludeAddOns=false \
+            --volume "$keys_dir:/license-generator/keys" \
+            --volume "$output_dir:/license-generator/output" \
+            gitlab-license-generator:ci
+          jq -e '(.restrictions.add_on_products // {}) == {}' "$output_dir/license.json"
+
+      - name: Verify Docker image accepts explicit Amazon Q purchase
+        if: ${{ runner.os == 'Linux' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          keys_dir="$RUNNER_TEMP/glgen-image-default/keys"
+          output_dir="$RUNNER_TEMP/glgen-image-amazon-q/output"
+          mkdir -p "$output_dir"
+          docker run --rm \
+            --env License__AddOnPurchases__duo_amazon_q__0__Quantity=25 \
+            --env License__AddOnPurchases__duo_amazon_q__0__StartedOn=2026-01-01 \
+            --env License__AddOnPurchases__duo_amazon_q__0__ExpiresOn=2027-01-01 \
+            --env License__AddOnPurchases__duo_amazon_q__0__PurchaseXid=explicit-amazon-q-purchase \
+            --volume "$keys_dir:/license-generator/keys" \
+            --volume "$output_dir:/license-generator/output" \
+            gitlab-license-generator:ci
+          jq -e '
+            .restrictions.add_on_products.duo_amazon_q as $p
+            | ($p | length) == 1
+              and $p[0].quantity == 25
+              and $p[0].purchase_xid == "explicit-amazon-q-purchase"
+              and $p[0].started_on == "2026-01-01"
+              and $p[0].expires_on == "2027-01-01"
+          ' "$output_dir/license.json"
+
       - name: Publish
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: dotnet publish src/GitlabLicenseGenerator.Cli -c Release -o ./publish
 
       - name: Generate license (default settings)
-        # appsettings.json defaults are intentionally maximal: Ultimate plan, max users, add-ons enabled,
-        # and both cloud/offline cloud licensing flags enabled inside the generated payload.
+        # C# defaults generate the maximum POC profile: Ultimate, synthetic add-on purchases, and Duo Enterprise.
         if: github.event_name == 'schedule'
         run: ./publish/glgen
 

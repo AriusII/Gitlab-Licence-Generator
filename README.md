@@ -18,11 +18,11 @@
 
 A tool that generates a self-signed **GitLab EE Ultimate** license, for **local/development use only**.
 
-It does exactly one thing: produce an RSA key pair and a `.gitlab-license` file granting the maximum permissions an offline license can carry — every EE Ultimate feature, every GitLab Duo / seat-based add-on, effectively unlimited users, an expiry far in the future.
+It produces an RSA key pair and a `.gitlab-license` for local testing. Add-on purchase records are included only when explicitly configured; it does not create GitLab subscriptions or purchase identifiers.
 
 **What it does not do**: it never connects to, deploys to, or configures a running GitLab instance. Wiring the generated key/license into your own GitLab deployment is a manual step you do yourself (see [Install the license](#install-the-license), or the `docker-compose` example below).
 
-**Works out of the box**: a ready-to-use RSA key pair (`keys/`) ships committed in this repository, so cloning/forking it is enough to generate a working license immediately — no setup step required. That pair is therefore identical across every clone and fork; see the security note under [Configuration](#configuration) if that matters for your use case.
+**Local generation**: a ready-to-use RSA key pair (`keys/`) ships committed in this repository. It is identical across clones and forks and is intended only for development; generation does not establish that a GitLab instance will accept the result.
 
 **Configuration is settings-only, not CLI flags.** Everything is controlled by `appsettings.json` (bundled with the tool) and, for automation, environment variables. There are no command-line options to learn.
 
@@ -30,12 +30,12 @@ It does exactly one thing: produce an RSA key pair and a `.gitlab-license` file 
 
 ## Published profile (default target)
 
-By default, this project is configured to generate a **GitLab EE Ultimate 19.6.4-compatible offline license profile** with:
+By default, this project generates a local offline license profile based on the **GitLab EE Ultimate 19.7.0** feature catalog, with:
 
 - maximum feature coverage for Ultimate,
 - maximum seat count (`2147483647`),
 - long-term expiration (`2500-04-01`),
-- all supported seat-based add-ons enabled (`restrictions.add_on_products`),
+- no add-on purchases unless explicitly configured (`restrictions.add_on_products`),
 - cloud/offline-cloud licensing flags set for offline self-managed compatibility.
 
 This is the profile intended for publication and default CI/CD generation.
@@ -45,12 +45,12 @@ This is the profile intended for publication and default CI/CD generation.
 ### Option A — Docker Compose (recommended)
 
 ```bash
-git clone https://github.com/Lakr233/GitLab-License-Generator.git
+git clone https://github.com/AriusII/GitLab-License-Generator.git
 cd GitLab-License-Generator
 docker compose up --build
 ```
 
-This builds the image and writes the license to `./output/result.gitlab-license`. The image does not contain the repository private key; Docker mounts `./keys` and `./output` as volumes, and the first run generates a new key pair under `./keys`. Every run also copies the public key that signed the license into `./output/`. The container runs once and exits — re-run `docker compose up` to reuse the mounted pair.
+This builds the image and writes the license to `./output/result.gitlab-license`. The image does not contain the repository private key; Docker mounts `./keys` and `./output` as volumes, and the first run generates a new key pair under `./keys`. Every run also copies the matching public key into `./output/`. The container runs once and exits — re-run `docker compose up` to reuse the mounted pair.
 
 To change any setting, edit the `environment:` block in `docker-compose.yml`:
 
@@ -68,7 +68,6 @@ services:
       License__Plan: "ultimate"
       License__UserCount: "2147483647"
       License__ExpireYear: "2500"
-      License__IncludeAddOns: "true"
 ```
 
 ### Option B — plain `docker run`
@@ -78,7 +77,7 @@ docker run --rm \
   -v "./keys:/license-generator/keys" \
   -v "./output:/license-generator/output" \
   -e License__ExpireYear="2500" \
-  ghcr.io/lakr233/gitlab-license-generator:main
+  ghcr.io/AriusII/gitlab-license-generator:main
 ```
 
 Without mounting `./keys`, the container uses its existing default key pair or generates a pair only if both key files are missing. Mount `./keys` and `./output` to persist the key pair and generated artifacts. Every run copies the public key it used into `./output/` next to the generated license — GitLab does not need the private key.
@@ -86,7 +85,7 @@ Without mounting `./keys`, the container uses its existing default key pair or g
 ### Option C — from source (.NET 11 SDK required)
 
 ```bash
-git clone https://github.com/Lakr233/GitLab-License-Generator.git
+git clone https://github.com/AriusII/GitLab-License-Generator.git
 cd GitLab-License-Generator
 dotnet run --project src/GitlabLicenseGenerator.Cli
 ```
@@ -116,7 +115,7 @@ This same workflow also runs automatically every day at 09:00 UTC with default s
 
 ## Configuration
 
-All settings live in the `License` section of `appsettings.json` (`src/GitlabLicenseGenerator.Cli/appsettings.json`), bundled next to the executable. You never need to edit it to get a working license — every default already grants maximum permissions.
+All settings live in the `License` section of `appsettings.json` (`src/GitlabLicenseGenerator.Cli/appsettings.json`), bundled next to the executable. The defaults do not include add-on purchases.
 
 | Setting | Default | Description |
 | --- | --- | --- |
@@ -126,7 +125,7 @@ All settings live in the `License` section of `appsettings.json` (`src/GitlabLic
 | `Plan` | `ultimate` | `ultimate`, `premium`, or `starter` |
 | `UserCount` | `2147483647` | Active user / seat count |
 | `ExpireYear` | `2500` | License expiry year (month/day are always April 1st) |
-| `IncludeAddOns` | `true` | Also grant every GitLab Duo / seat-based add-on |
+| `AddOnPurchases` | `{}` | Purchase records grouped by product; identifiers must be supplied, not generated |
 | `PublicKeyPath` | `keys/public.key` | Where the RSA public key is read from/written to — the repository ships a default pair here |
 | `PrivateKeyPath` | `keys/private.key` | Where the RSA private key is read from/written to — the repository ships a default pair here |
 | `RegenerateKeys` | `false` | Requests key regeneration only when both key files are missing; it never deletes or overwrites an existing key file |
@@ -140,9 +139,34 @@ export License__Name="Ada Lovelace"
 export License__ExpireYear=2100
 ```
 
+### Offline add-on purchases
+
+Set `IncludeAddOns` to `true` and configure `AddOnPurchases` under `License` to include purchase records. Each record requires a positive `Quantity`, `StartedOn`, `ExpiresOn` after `StartedOn`, and a non-empty `PurchaseXid`; `Trial` is a boolean. For example:
+
+```json
+{
+  "IncludeAddOns": true,
+  "AddOnPurchases": {
+    "self_hosted_dap": [
+      {
+        "Quantity": 10,
+        "StartedOn": "2026-01-01",
+        "ExpiresOn": "2027-01-01",
+        "PurchaseXid": "<GitLab-issued purchase_xid>",
+        "Trial": false
+      }
+    ]
+  }
+}
+```
+
+The placeholder is not a valid purchase identifier. Do not invent purchase IDs or database records. A locally issued license does not create a real GitLab subscription; for an official offline license with missing purchase data, request a corrected license from GitLab. Provisioning, seat assignment and configuring a model provider are separate steps.
+
 ### Security note: the shared default key pair
 
 `keys/private.key` and `keys/public.key` are kept in this repository so source and fixture workflows work immediately after a clone/fork. They are the shared development pair, not Docker image content. **Every clone and fork starts with the same key pair**. Keep this project for local/development use. Existing private-key files are preserved; key generation and regeneration never remove or overwrite repository key material without an explicit workflow-safe key operation. The private key is never copied into `output/`, Docker image layers, or GitHub Actions artifacts.
+
+The legacy license envelope does not authenticate the complete payload or keep it confidential: the public key can recover the AES key. See the [audit](GITLAB_EE_19_7_AUDIT.md#enveloppe-cryptographique-et-limites) before relying on its contents.
 
 ## Install the license
 
@@ -157,7 +181,7 @@ GitLab reads its license encryption public key from a fixed path inside the inst
 ```yaml
 services:
   gitlab:
-    image: gitlab/gitlab-ee:19.6.4-ee.0
+    image: gitlab/gitlab-ee:19.7.0-ee.0
     volumes:
       - ./keys/public.key:/opt/gitlab/embedded/service/gitlab-rails/.license_encryption_key.pub:ro
       # ...your other GitLab volumes/config
@@ -183,7 +207,7 @@ sudo gitlab-ctl restart
 1. Log in to GitLab as an administrator.
 2. Go to **Admin Area > Settings > General**.
 3. Find the **"Add License"** section, upload `output/result.gitlab-license`, check the Terms of Service checkbox, and click **Add License**.
-4. GitLab redirects you to **Admin Area > Subscription**, where you can review the installed license (and, if it includes add-ons, the GitLab Duo seats it granted) at any time.
+4. GitLab redirects you to **Admin Area > Subscription**, where you can review the installed license. Add-on provisioning and seat assignment are separate steps.
 
 > There is no `/admin/license/new` page in current GitLab — the upload form lives on the General settings page above.
 
@@ -216,10 +240,10 @@ docker compose -f examples/docker-compose.gitlab-ee-19.6.yml up -d
 
 - **`GitlabLicenseGenerator.Core/Crypto`** — RSA key generation and the license encryption envelope (GitLab encrypts its license JSON with an RSA/AES scheme; the public half ships with GitLab, the private half stays with whoever issues licenses).
 - **`GitlabLicenseGenerator.Core/Licensing`** — builds, validates, serializes and exports the license:
-  - `LicenseFeatureCatalog` — mirrors GitLab EE 19.6.4/19.6.x `GitlabSubscriptions::Features` (`FEATURES_BY_PLAN`) for `starter`, `premium` and `ultimate`.
-  - `LicenseAddOnCatalog` / `LicenseAddOnPurchase` — the seat-based add-on mechanism (`restrictions.add_on_products`) granting GitLab Duo Pro, Duo Enterprise, Duo with Amazon Q, Duo Core, Duo Agent Platform Self-Hosted, GitLab Credits, Secrets Manager, Flex Offline and Orbit Promo. This only provisions on an **offline cloud license** (`cloud_licensing_enabled` + `offline_cloud_licensing_enabled`, both always set by this tool).
-  - `LicenseAddOnEntitlementService` — derives active add-on entitlements from multi-purchase payloads (active-date filtering, quantity consolidation, trial aggregation and Duo Enterprise-over-Pro precedence).
-  - `LicenseFactory` — combines the above into one maximal-permissions `License`.
+  - `LicenseFeatureCatalog` — mirrors GitLab EE 19.7.0 `GitlabSubscriptions::Features` (`FEATURES_BY_PLAN`) for `starter`, `premium` and `ultimate`.
+  - `LicenseAddOnCatalog` / `LicenseAddOnPurchase` — represent configured add-on purchase records (`restrictions.add_on_products`); inclusion does not itself provision or assign seats.
+  - `LicenseAddOnEntitlementService` — derives local active add-on estimates from multi-purchase payloads.
+  - `LicenseFactory` — combines feature grants with explicitly configured purchase records.
   - `LicenseValidator` / `LicenseCodec` / `LicenseJsonConverter` — validation, GitLab-compatible JSON shape (including safe unknown-field round-tripping), encryption/export.
 
 ## Troubleshooting

@@ -4,6 +4,7 @@ public static class LicenseAddOnEntitlementService
 {
     public const string DuoEnterprise = "duo_enterprise";
     public const string DuoPro = "duo_pro";
+    public const string DuoAmazonQ = "duo_amazon_q";
     public const string DuoProLegacyAlias = "code_suggestions";
 
     public static IReadOnlyDictionary<string, LicenseAddOnEntitlement> BuildActiveEntitlements(
@@ -25,8 +26,11 @@ public static class LicenseAddOnEntitlementService
 
         foreach (var (name, purchases) in restrictions.AddOnProducts)
         {
+            if (!LicenseAddOnCatalog.AllAddOnProducts.Contains(name))
+                continue;
+
             var activePurchases = purchases
-                .Where(p => IsActivePurchase(p, effectiveDate) && p.Quantity > 0)
+                .Where(p => IsActivePurchase(p, effectiveDate))
                 .ToList();
 
             if (activePurchases.Count == 0)
@@ -39,7 +43,7 @@ public static class LicenseAddOnEntitlementService
                 StartedOn = activePurchases.Min(p => p.StartedOn),
                 ExpiresOn = activePurchases.Max(p => p.ExpiresOn),
                 PurchaseXid = activePurchases.Select(p => p.PurchaseXid)
-                    .FirstOrDefault(v => !string.IsNullOrWhiteSpace(v)),
+                    .FirstOrDefault(v => v is not null),
                 Trial = activePurchases.All(p => p.Trial)
             };
         }
@@ -50,14 +54,14 @@ public static class LicenseAddOnEntitlementService
     public static string? ResolvePreferredDuoProduct(
         IReadOnlyDictionary<string, LicenseAddOnEntitlement> entitlements)
     {
+        if (entitlements.TryGetValue(DuoAmazonQ, out var amazonQ) && amazonQ.Quantity > 0)
+            return DuoAmazonQ;
+
         if (entitlements.TryGetValue(DuoEnterprise, out var enterprise) && enterprise.Quantity > 0)
             return DuoEnterprise;
 
         if (entitlements.TryGetValue(DuoPro, out var duoPro) && duoPro.Quantity > 0)
             return DuoPro;
-
-        if (entitlements.TryGetValue(DuoProLegacyAlias, out var duoProAlias) && duoProAlias.Quantity > 0)
-            return DuoProLegacyAlias;
 
         return null;
     }

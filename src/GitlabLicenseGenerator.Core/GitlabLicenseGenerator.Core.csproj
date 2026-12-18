@@ -4,4 +4,8 @@
         <PackageReference Include="BouncyCastle.Cryptography"/>
     </ItemGroup>
 
+    <ItemGroup>
+      <None Remove="packages.lock.json" />
+    </ItemGroup>
+
 </Project>

@@ -80,7 +80,7 @@ public sealed class BouncyCastleLicenseEncryptor : ILicenseEncryptor
             throw new LicenseDecryptionException("Encryption data is invalid.", ex);
         }
 
-        var newEnvelope = envelope with { Data = Convert.ToBase64String(ciphertext) };
+        var newEnvelope = new LicenseEnvelope(Convert.ToBase64String(ciphertext), envelope.Key, envelope.Iv);
         var newEnvelopeJson = JsonSerializer.SerializeToUtf8Bytes(newEnvelope);
         return Convert.ToBase64String(newEnvelopeJson);
     }

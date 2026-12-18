@@ -90,7 +90,13 @@ public sealed class LicenseJsonConverter : JsonConverter<License>
     {
         writer.WriteStartObject();
         writer.WriteString("plan", restrictions.Plan);
-        writer.WriteNumber("active_user_count", restrictions.ActiveUserCount);
+        if (restrictions.WriteActiveUserCount)
+        {
+            if (restrictions.ActiveUserCountIsNull)
+                writer.WriteNull("active_user_count");
+            else
+                writer.WriteNumber("active_user_count", restrictions.ActiveUserCount);
+        }
         if (restrictions.Id is { } id)
             writer.WriteString("id", id);
 
@@ -116,7 +122,13 @@ public sealed class LicenseJsonConverter : JsonConverter<License>
             writer.WriteString("subscription_name", subscriptionName);
 
         writer.WriteBoolean("trial", restrictions.Trial);
-        writer.WriteBoolean("reconciliation_completed", restrictions.ReconciliationCompleted);
+        if (restrictions.WriteReconciliationCompleted)
+        {
+            if (restrictions.ReconciliationCompletedIsNull)
+                writer.WriteNull("reconciliation_completed");
+            else
+                writer.WriteBoolean("reconciliation_completed", restrictions.ReconciliationCompleted);
+        }
 
         if (restrictions.AddOns.Count > 0)
         {
@@ -170,11 +182,10 @@ public sealed class LicenseJsonConverter : JsonConverter<License>
         var root = document.RootElement;
 
         if (root.TryGetProperty("version", out var versionElement)
-            && versionElement.ValueKind == JsonValueKind.Number
-            && versionElement.TryGetInt32(out var version)
-            && version != 1)
-            throw new JsonException(
-                $"Unsupported license version '{version}' — only version 1 is supported.");
+            && versionElement.ValueKind is not (JsonValueKind.Null or JsonValueKind.False)
+            && (versionElement.ValueKind != JsonValueKind.Number
+                || !versionElement.TryGetInt32(out var version) || version != 1))
+            throw new JsonException("Unsupported license version — only version 1 is supported.");
 
         var license = new License();
 
@@ -240,9 +251,24 @@ public sealed class LicenseJsonConverter : JsonConverter<License>
             Trial = ReadBool(element, "trial")
         };
 
-        if (element.TryGetProperty("reconciliation_completed", out var reconciliationElement)
-            && reconciliationElement.ValueKind is JsonValueKind.True or JsonValueKind.False)
-            restrictions.ReconciliationCompleted = reconciliationElement.ValueKind == JsonValueKind.True;
+        if (!element.TryGetProperty("active_user_count", out var activeUserCountElement))
+            restrictions.WriteActiveUserCount = false;
+        else if (activeUserCountElement.ValueKind == JsonValueKind.Null)
+            restrictions.ActiveUserCountIsNull = true;
+        else if (activeUserCountElement.ValueKind != JsonValueKind.Number
+                 || !activeUserCountElement.TryGetInt32(out _))
+            throw new JsonException("active_user_count must be a 32-bit integer or null.");
+
+        if (!element.TryGetProperty("reconciliation_completed", out var reconciliationElement))
+            restrictions.WriteReconciliationCompleted = false;
+        else if (reconciliationElement.ValueKind == JsonValueKind.Null)
+            restrictions.ReconciliationCompletedIsNull = true;
+        else
+        {
+            if (reconciliationElement.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+                throw new JsonException("reconciliation_completed must be a boolean or null.");
+            restrictions.ReconciliationCompleted = reconciliationElement.GetBoolean();
+        }
 
         if (element.TryGetProperty("add_ons", out var addOnsElement) && addOnsElement.ValueKind == JsonValueKind.Object)
             foreach (var addOn in addOnsElement.EnumerateObject())

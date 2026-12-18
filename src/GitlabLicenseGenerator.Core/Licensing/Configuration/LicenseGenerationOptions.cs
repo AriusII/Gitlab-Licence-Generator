@@ -16,6 +16,11 @@ public sealed class LicenseGenerationOptions
 
     public bool IncludeAddOns { get; set; } = true;
 
+    public Dictionary<string, List<LicenseAddOnPurchase>> AddOnPurchases { get; set; } =
+        new(StringComparer.Ordinal);
+
+    public List<string> ExcludedAddOnProducts { get; set; } = [];
+
     public string PublicKeyPath { get; set; } = "keys/public.key";
 
     public string PrivateKeyPath { get; set; } = "keys/private.key";

@@ -19,6 +19,8 @@ public sealed class ReencryptTests
         var originalFields = ParseEnvelope(originalEnvelope);
         var newFields = ParseEnvelope(newEnvelope);
 
+        Assert.Equal("data,iv,key",
+            string.Join(',', newFields.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal)));
         Assert.Equal(originalFields.GetProperty("key").GetString(), newFields.GetProperty("key").GetString());
         Assert.Equal(originalFields.GetProperty("iv").GetString(), newFields.GetProperty("iv").GetString());
         Assert.NotEqual(originalFields.GetProperty("data").GetString(), newFields.GetProperty("data").GetString());

@@ -18,4 +18,3 @@ services:
       License__Plan: "ultimate"
       License__UserCount: "2147483647"
       License__ExpireYear: "2500"
-      License__IncludeAddOns: "true"

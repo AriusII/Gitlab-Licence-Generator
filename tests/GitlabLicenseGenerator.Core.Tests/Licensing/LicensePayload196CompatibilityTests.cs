@@ -172,7 +172,29 @@ public sealed class LicensePayload196CompatibilityTests
     }
 
     [Fact]
-    public void Catalog_TracksOfficial196AddOnsAndFeatures()
+    public void ResolvePreferredDuoProduct_AmazonQOutranksEnterpriseAndPro()
+    {
+        var parsed = JsonSerializer.Deserialize<License>(Payload196, LicenseJsonOptions.Default)!;
+        parsed.Restrictions!.AddOnProducts["duo_amazon_q"] =
+        [
+            new LicenseAddOnPurchase
+            {
+                Quantity = 8,
+                StartedOn = new DateOnly(2026, 1, 1),
+                ExpiresOn = new DateOnly(2027, 1, 1),
+                PurchaseXid = "purchase-amazon-q-1"
+            }
+        ];
+
+        var entitlements = LicenseAddOnEntitlementService.BuildActiveEntitlements(parsed, new DateOnly(2026, 12, 18));
+
+        Assert.Equal(
+            LicenseAddOnEntitlementService.DuoAmazonQ,
+            LicenseAddOnEntitlementService.ResolvePreferredDuoProduct(entitlements));
+    }
+
+    [Fact]
+    public void Catalog_TracksOfficial197AddOnsAndFeatures()
     {
         var addOns = LicenseAddOnCatalog.AllAddOnProducts;
 
@@ -186,6 +208,19 @@ public sealed class LicensePayload196CompatibilityTests
         Assert.Contains("flex_offline", (IEnumerable<string>)addOns);
         Assert.Contains("orbit_promo", (IEnumerable<string>)addOns);
         Assert.DoesNotContain("work_item_association_enforcement", LicenseFeatureCatalog.FeaturesForPlan("premium"));
-        Assert.DoesNotContain("workforce_hierarchies", LicenseFeatureCatalog.FeaturesForPlan("ultimate"));
+        Assert.DoesNotContain("workforce_hierarchies", LicenseFeatureCatalog.FeaturesForPlan("starter"));
+        Assert.DoesNotContain("workforce_hierarchies", LicenseFeatureCatalog.FeaturesForPlan("premium"));
+        Assert.Contains("workforce_hierarchies", LicenseFeatureCatalog.FeaturesForPlan("ultimate"));
+    }
+
+    [Fact]
+    public void FeaturesForPlan_CannotMutateSharedCatalog()
+    {
+        var features = LicenseFeatureCatalog.FeaturesForPlan("ultimate");
+        var original = features[0];
+
+        var list = Assert.IsAssignableFrom<IList<string>>(features);
+        Assert.Throws<NotSupportedException>(() => list[0] = "altered");
+        Assert.Equal(original, LicenseFeatureCatalog.FeaturesForPlan("ultimate")[0]);
     }
 }

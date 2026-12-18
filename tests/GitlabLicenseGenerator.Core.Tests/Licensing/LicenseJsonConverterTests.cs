@@ -268,6 +268,55 @@ public sealed class LicenseJsonConverterTests
         Assert.Equal("Acme", restrictions.SubscriptionName);
     }
 
+    [Theory]
+    [InlineData("{}", false)]
+    [InlineData("{\"active_user_count\":null,\"reconciliation_completed\":null}", true)]
+    public void Read_AbsentOrNullRestrictions_DoNotBecomeDefaultValues(string fields, bool explicitNull)
+    {
+        var json = $$"""{"licensee":{"Name":"Ada"},"issued_at":"2024-01-01","restrictions":{{fields}}}""";
+        var parsed = JsonSerializer.Deserialize<License>(json, LicenseJsonOptions.Default)!;
+        Assert.Null(parsed.Restrictions!.ActiveUserCountOrNull);
+        Assert.Null(parsed.Restrictions.ReconciliationCompletedOrNull);
+        var restrictions = SerializeToElement(parsed).GetProperty("restrictions");
+
+        Assert.Equal(explicitNull, restrictions.TryGetProperty("active_user_count", out var seats));
+        Assert.Equal(explicitNull, restrictions.TryGetProperty("reconciliation_completed", out var reconciliation));
+        if (explicitNull)
+        {
+            Assert.Equal(JsonValueKind.Null, seats.ValueKind);
+            Assert.Equal(JsonValueKind.Null, reconciliation.ValueKind);
+        }
+
+        parsed.Restrictions.ActiveUserCount = 5;
+        parsed.Restrictions.ReconciliationCompleted = false;
+        var updated = SerializeToElement(parsed).GetProperty("restrictions");
+        Assert.Equal(5, updated.GetProperty("active_user_count").GetInt32());
+        Assert.False(updated.GetProperty("reconciliation_completed").GetBoolean());
+    }
+
+    [Theory]
+    [InlineData("\"active_user_count\":\"5\"")]
+    [InlineData("\"active_user_count\":2147483648")]
+    [InlineData("\"reconciliation_completed\":\"true\"")]
+    public void Read_UnsupportedRestrictionType_Throws(string field)
+    {
+        var json = "{\"restrictions\":{" + field + "}}";
+
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<License>(json, LicenseJsonOptions.Default));
+    }
+
+    [Theory]
+    [InlineData("\"2\"")]
+    [InlineData("\"1\"")]
+    [InlineData("true")]
+    [InlineData("2147483648")]
+    public void Read_InvalidVersion_DoesNotBecomeVersionOne(string version)
+    {
+        var json = $$"""{"version":{{version}}}""";
+
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<License>(json, LicenseJsonOptions.Default));
+    }
+
     [Fact]
     public void Read_MalformedDateString_IsSilentlyDroppedNotThrown()
     {

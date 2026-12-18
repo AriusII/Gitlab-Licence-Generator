@@ -4,7 +4,21 @@ public sealed class LicenseRestrictions
 {
     public required string Plan { get; set; }
 
-    public required int ActiveUserCount { get; set; }
+    public required int ActiveUserCount
+    {
+        get;
+        set
+        {
+            field = value;
+            WriteActiveUserCount = true;
+            ActiveUserCountIsNull = false;
+        }
+    }
+
+    public int? ActiveUserCountOrNull => WriteActiveUserCount && !ActiveUserCountIsNull ? ActiveUserCount : null;
+
+    internal bool WriteActiveUserCount { get; set; } = true;
+    internal bool ActiveUserCountIsNull { get; set; }
 
     public string? Id { get; set; }
     public int? PreviousUserCount { get; set; }
@@ -19,7 +33,22 @@ public sealed class LicenseRestrictions
 
     public bool Trial { get; set; }
 
-    public bool ReconciliationCompleted { get; set; } = true;
+    public bool ReconciliationCompleted
+    {
+        get;
+        set
+        {
+            field = value;
+            WriteReconciliationCompleted = true;
+            ReconciliationCompletedIsNull = false;
+        }
+    } = true;
+
+    public bool? ReconciliationCompletedOrNull =>
+        WriteReconciliationCompleted && !ReconciliationCompletedIsNull ? ReconciliationCompleted : null;
+
+    internal bool WriteReconciliationCompleted { get; set; } = true;
+    internal bool ReconciliationCompletedIsNull { get; set; }
 
     public Dictionary<string, int> AddOns { get; init; } = [with(StringComparer.Ordinal)];
 

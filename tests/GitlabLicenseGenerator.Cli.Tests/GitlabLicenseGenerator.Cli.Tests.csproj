@@ -9,4 +9,8 @@
         <Content Include="Fixtures\**\*" CopyToOutputDirectory="PreserveNewest"/>
     </ItemGroup>
 
+    <ItemGroup>
+      <None Remove="packages.lock.json" />
+    </ItemGroup>
+
 </Project>

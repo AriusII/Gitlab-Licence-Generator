@@ -1,3 +1,5 @@
+using GitlabLicenseGenerator.Core.Licensing.Catalogs;
+
 namespace GitlabLicenseGenerator.Cli;
 
 internal sealed class LicenseGenerationOrchestrator
@@ -37,12 +39,40 @@ internal sealed class LicenseGenerationOrchestrator
                 return LicenseGenerationExitCode.KeyLoadFailed;
             }
 
+            try
+            {
+                using var publicKey = RSA.Create();
+                publicKey.ImportFromPem(File.ReadAllText(publicKeyPath));
+                if (!publicKey.ExportSubjectPublicKeyInfo().AsSpan()
+                        .SequenceEqual(privateKey.ExportSubjectPublicKeyInfo()))
+                {
+                    error.WriteLine("[!] public and private keys do not belong to the same RSA key pair.");
+                    return LicenseGenerationExitCode.KeyLoadFailed;
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CryptographicException
+                                           or ArgumentException)
+            {
+                error.WriteLine($"[!] failed to load public key from {publicKeyPath}: {ex.Message}");
+                return LicenseGenerationExitCode.KeyLoadFailed;
+            }
+
             if (!TryCopyPublicKeyToOutput(publicKeyPath, outputPath, output, error, out var copyPublicKeyCode))
                 return copyPublicKeyCode;
 
             output.WriteLine(
                 $"[*] building a {options.Plan} license for {options.Name} <{options.Email}> ({options.Company})...");
+            if (!options.IncludeAddOns)
+                output.WriteLine("[*] add-on purchases are disabled; set License__IncludeAddOns=true to include them.");
             var license = LicenseFactory.Create(options);
+
+            if (license.Restrictions is { } restrictions)
+            {
+                var entitlements = LicenseAddOnEntitlementService.BuildActiveEntitlements(restrictions);
+                var preferredDuo = LicenseAddOnEntitlementService.ResolvePreferredDuoProduct(entitlements);
+                if (preferredDuo is not null)
+                    output.WriteLine($"[*] predicted exclusive Duo selection: {preferredDuo} (provisioning depends on GitLab).");
+            }
 
             output.WriteLine("[*] validating license...");
             var errors = LicenseValidator.Validate(license);
@@ -104,6 +134,45 @@ internal sealed class LicenseGenerationOrchestrator
         if (string.IsNullOrWhiteSpace(options.OutputPath))
             errors.Add("License:OutputPath must not be empty.");
 
+        if (options.ExcludedAddOnProducts is not null)
+            foreach (var product in options.ExcludedAddOnProducts)
+                if (string.IsNullOrEmpty(product) || !LicenseAddOnCatalog.AllAddOnProducts.Contains(product))
+                    errors.Add($"License:ExcludedAddOnProducts contains unsupported product '{product}'.");
+
+        if (options.AddOnPurchases is not null)
+            foreach (var (product, purchases) in options.AddOnPurchases)
+            {
+                if (!LicenseAddOnCatalog.AllAddOnProducts.Contains(product))
+                    errors.Add($"License:AddOnPurchases contains unsupported product '{product}'.");
+
+                if (purchases is null || purchases.Count == 0)
+                {
+                    errors.Add($"License:AddOnPurchases:{product} must contain at least one purchase.");
+                    continue;
+                }
+
+                for (var index = 0; index < purchases.Count; index++)
+                {
+                    var purchase = purchases[index];
+                    if (purchase is null)
+                    {
+                        errors.Add($"License:AddOnPurchases:{product}[{index}] must not be null.");
+                        continue;
+                    }
+
+                    var purchasePath = $"License:AddOnPurchases:{product}[{index}]";
+                    if (purchase.Quantity <= 0)
+                        errors.Add($"{purchasePath}:Quantity must be greater than zero.");
+                    if (purchase.StartedOn is null || purchase.ExpiresOn is null
+                                                   || purchase.ExpiresOn <= purchase.StartedOn)
+                        errors.Add($"{purchasePath} must have dates with ExpiresOn after StartedOn.");
+                    if (string.IsNullOrWhiteSpace(purchase.PurchaseXid))
+                        errors.Add($"{purchasePath}:PurchaseXid must not be empty.");
+                    else if (purchase.PurchaseXid.EnumerateRunes().Count() > 255)
+                        errors.Add($"{purchasePath}:PurchaseXid must not exceed 255 characters.");
+                }
+            }
+
         if (errors.Count > 0) return errors;
 
         var publicKeyPath = Path.GetFullPath(options.PublicKeyPath);
@@ -122,6 +191,17 @@ internal sealed class LicenseGenerationOrchestrator
             && (string.Equals(plainLicensePath, publicKeyPath, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(plainLicensePath, privateKeyPath, StringComparison.OrdinalIgnoreCase)))
             errors.Add("License:PlainLicensePath must not overwrite key files.");
+
+        var publicKeyDestination = Path.Combine(Path.GetDirectoryName(outputPath)!, Path.GetFileName(publicKeyPath));
+        if (string.Equals(publicKeyDestination, privateKeyPath, StringComparison.OrdinalIgnoreCase))
+            errors.Add("The copied public key must not overwrite the private key.");
+        if (string.Equals(publicKeyDestination, outputPath, StringComparison.OrdinalIgnoreCase))
+            errors.Add("License:OutputPath must not overwrite the copied public key.");
+        if (plainLicensePath is not null
+            && string.Equals(plainLicensePath, publicKeyDestination, StringComparison.OrdinalIgnoreCase))
+            errors.Add("License:PlainLicensePath must not overwrite the copied public key.");
+        if (plainLicensePath is not null && string.Equals(plainLicensePath, outputPath, StringComparison.OrdinalIgnoreCase))
+            errors.Add("License:PlainLicensePath and License:OutputPath must be different files.");
 
         return errors;
     }

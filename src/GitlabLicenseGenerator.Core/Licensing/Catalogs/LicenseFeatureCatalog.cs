@@ -82,7 +82,8 @@ public static class LicenseFeatureCatalog
         "ssh_key_expiration_policy", "summarize_mr_changes", "stale_runner_cleanup_for_namespace", "status_page",
         "suggested_reviewers", "subepics", "observability", "unique_project_download_limit",
         "vulnerability_finding_signatures", "container_scanning_for_registry", "secret_detection_validity_checks",
-        "security_exclusions", "security_scans_api", "observability_alerts", "license_information_source"
+        "security_exclusions", "security_scans_api", "observability_alerts", "license_information_source",
+        "workforce_hierarchies"
     ];
 
     private static readonly string[] StarterFeaturesWithUsagePing =
@@ -104,7 +105,7 @@ public static class LicenseFeatureCatalog
         "coverage_fuzzing", "devops_adoption", "group_level_devops_adoption", "instance_level_devops_adoption"
     ];
 
-    private static readonly FrozenDictionary<string, string[]> FeaturesByPlan =
+    private static readonly FrozenDictionary<string, IReadOnlyList<string>> FeaturesByPlan =
         new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
         {
             [LicensePlanCatalog.Starter] = BuildFeatures(
@@ -122,7 +123,8 @@ public static class LicenseFeatureCatalog
                 StarterFeaturesWithUsagePing,
                 PremiumFeaturesWithUsagePing,
                 UltimateFeaturesWithUsagePing)
-        }.ToFrozenDictionary(kvp => kvp.Key, kvp => kvp.Value.ToArray(), StringComparer.Ordinal);
+        }.ToFrozenDictionary(kvp => kvp.Key,
+            kvp => (IReadOnlyList<string>)Array.AsReadOnly(kvp.Value.ToArray()), StringComparer.Ordinal);
 
     public static IReadOnlyList<string> FeaturesForPlan(string plan)
     {

@@ -3,7 +3,7 @@ namespace GitlabLicenseGenerator.Core.Licensing.Services;
 public static class LicenseFactory
 {
     private static readonly DateOnly StartsAt = new(1976, 4, 1);
-    private static readonly DateOnly AddOnWindowStart = new(2020, 1, 1);
+    private const int PocPurchaseQuantity = 1_000_000;
 
     public static License Create(LicenseGenerationOptions options)
     {
@@ -24,36 +24,34 @@ public static class LicenseFactory
         foreach (var (addOnName, count) in LicenseAddOnCatalog.LegacyAddOns)
             restrictions.AddOns[addOnName] = count;
 
-        if (!options.IncludeAddOns)
-            return new License
+        if (options.IncludeAddOns)
+        {
+            foreach (var product in LicenseAddOnCatalog.AllAddOnProducts)
             {
-                Licensee = new Dictionary<string, string>(StringComparer.Ordinal)
-                {
-                    ["Name"] = options.Name,
-                    ["Company"] = options.Company,
-                    ["Email"] = options.Email
-                },
+                if (product == "duo_amazon_q" && options.AddOnPurchases?.ContainsKey(product) != true)
+                    continue;
 
-                StartsAt = StartsAt,
-                ExpiresAt = expiresAt,
+                restrictions.AddOnProducts[product] =
+                [
+                    new LicenseAddOnPurchase
+                    {
+                        Quantity = PocPurchaseQuantity,
+                        StartedOn = StartsAt,
+                        ExpiresOn = expiresAt,
+                        PurchaseXid = $"poc-{product}",
+                        Trial = false
+                    }
+                ];
+            }
 
-                BlockChangesAt = expiresAt,
-                CloudLicensingEnabled = true,
-                OfflineCloudLicensingEnabled = true,
+            if (options.AddOnPurchases is not null)
+                foreach (var (product, purchases) in options.AddOnPurchases)
+                    restrictions.AddOnProducts[product] = [.. purchases];
 
-                Restrictions = restrictions
-            };
-        foreach (var addOn in LicenseAddOnCatalog.AllAddOnProducts)
-            restrictions.AddOnProducts[addOn] =
-            [
-                new LicenseAddOnPurchase
-                {
-                    Quantity = options.UserCount,
-                    StartedOn = AddOnWindowStart,
-                    ExpiresOn = expiresAt,
-                    Trial = false
-                }
-            ];
+            if (options.ExcludedAddOnProducts is not null)
+                foreach (var product in options.ExcludedAddOnProducts)
+                    restrictions.AddOnProducts.Remove(product);
+        }
 
         return new License
         {
