@@ -1,5 +1,3 @@
-using System.ComponentModel;
-
 namespace GitlabLicenseGenerator.Core.Tests.Crypto;
 
 public sealed class OpenSslInteropTests

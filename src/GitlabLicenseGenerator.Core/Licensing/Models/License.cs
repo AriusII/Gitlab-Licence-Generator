@@ -4,7 +4,7 @@ public sealed class License
 {
     public int Version { get; init; } = 1;
 
-    public Dictionary<string, string> Licensee { get; set; } = new(StringComparer.Ordinal);
+    public Dictionary<string, string> Licensee { get; set; } = [with(StringComparer.Ordinal)];
 
     public DateOnly? StartsAt { get; set; }
 
@@ -33,7 +33,7 @@ public sealed class License
 
     public LicenseRestrictions? Restrictions { get; set; }
 
-    public Dictionary<string, JsonElement> UnknownFields { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, JsonElement> UnknownFields { get; } = [with(StringComparer.Ordinal)];
 
     public bool WillExpire => ExpiresAt is not null;
     public bool WillNotifyAdmins => NotifyAdminsAt is not null;

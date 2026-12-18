@@ -1,7 +1,93 @@
+using License = GitlabLicenseGenerator.Core.Licensing.Models.License;
+
 namespace GitlabLicenseGenerator.Core.Tests.Licensing;
 
 public sealed class LicensePayload196CompatibilityTests
 {
+    private const string Payload196 = """
+                                      {
+                                        "version": 1,
+                                        "licensee": {
+                                          "Name": "Ada",
+                                          "Company": "Acme",
+                                          "Email": "ada@acme.test"
+                                        },
+                                        "issued_at": "2024-01-01",
+                                        "expires_at": "2027-01-01",
+                                        "notify_admins_at": "2026-12-01",
+                                        "notify_users_at": "2026-12-15",
+                                        "block_changes_at": "2027-01-01",
+                                        "last_synced_at": "2026-12-10T00:00:00+00:00",
+                                        "next_sync_at": "2027-01-10T00:00:00+00:00",
+                                        "activated_at": "2024-01-10T00:00:00+00:00",
+                                        "cloud_licensing_enabled": true,
+                                        "offline_cloud_licensing_enabled": true,
+                                        "auto_renew_enabled": true,
+                                        "seat_reconciliation_enabled": true,
+                                        "operational_metrics_enabled": true,
+                                        "contract_overages_allowed": true,
+                                        "generated_from_customers_dot": true,
+                                        "generated_from_cancellation": false,
+                                        "temporary_extension": true,
+                                        "future_top_level": {"alpha": 1},
+                                        "restrictions": {
+                                          "plan": "ultimate",
+                                          "active_user_count": 100,
+                                          "id": "lic-1",
+                                          "previous_user_count": 90,
+                                          "trueup_quantity": 7,
+                                          "trueup_from": "2026-01-01",
+                                          "trueup_to": "2026-06-30",
+                                          "trueup_period_seat_count": 93,
+                                          "subscription_id": "sub-99",
+                                          "subscription_name": "Acme Ultimate",
+                                          "trial": true,
+                                          "reconciliation_completed": false,
+                                          "add_ons": {
+                                            "GitLab_Auditor_User": 1
+                                          },
+                                          "add_on_products": {
+                                            "duo_pro": [
+                                              {
+                                                "quantity": 30,
+                                                "started_on": "2026-01-01",
+                                                "expires_on": "2027-01-01",
+                                                "purchase_xid": "purchase-pro-1",
+                                                "trial": false,
+                                                "future_purchase": "x"
+                                              },
+                                              {
+                                                "quantity": 5,
+                                                "started_on": "2026-06-01",
+                                                "expires_on": "2027-06-01",
+                                                "purchase_xid": "purchase-pro-2",
+                                                "trial": false
+                                              }
+                                            ],
+                                            "duo_enterprise": [
+                                              {
+                                                "quantity": 20,
+                                                "started_on": "2026-10-01",
+                                                "expires_on": "2027-10-01",
+                                                "purchase_xid": "purchase-ent-1",
+                                                "trial": true
+                                              }
+                                            ],
+                                            "duo_core": [
+                                              {
+                                                "quantity": 15,
+                                                "started_on": "2028-01-01",
+                                                "expires_on": "2029-01-01",
+                                                "trial": false
+                                              }
+                                            ]
+                                          },
+                                          "future_restriction": "kept",
+                                          "github_continuous_sync": 100
+                                        }
+                                      }
+                                      """;
+
     [Fact]
     public void Read_AndRoundTrip_196Payload_PreservesKnownAndUnknownFields()
     {
@@ -102,88 +188,4 @@ public sealed class LicensePayload196CompatibilityTests
         Assert.DoesNotContain("work_item_association_enforcement", LicenseFeatureCatalog.FeaturesForPlan("premium"));
         Assert.DoesNotContain("workforce_hierarchies", LicenseFeatureCatalog.FeaturesForPlan("ultimate"));
     }
-
-    private const string Payload196 = """
-                                      {
-                                        "version": 1,
-                                        "licensee": {
-                                          "Name": "Ada",
-                                          "Company": "Acme",
-                                          "Email": "ada@acme.test"
-                                        },
-                                        "issued_at": "2024-01-01",
-                                        "expires_at": "2027-01-01",
-                                        "notify_admins_at": "2026-12-01",
-                                        "notify_users_at": "2026-12-15",
-                                        "block_changes_at": "2027-01-01",
-                                        "last_synced_at": "2026-12-10T00:00:00+00:00",
-                                        "next_sync_at": "2027-01-10T00:00:00+00:00",
-                                        "activated_at": "2024-01-10T00:00:00+00:00",
-                                        "cloud_licensing_enabled": true,
-                                        "offline_cloud_licensing_enabled": true,
-                                        "auto_renew_enabled": true,
-                                        "seat_reconciliation_enabled": true,
-                                        "operational_metrics_enabled": true,
-                                        "contract_overages_allowed": true,
-                                        "generated_from_customers_dot": true,
-                                        "generated_from_cancellation": false,
-                                        "temporary_extension": true,
-                                        "future_top_level": {"alpha": 1},
-                                        "restrictions": {
-                                          "plan": "ultimate",
-                                          "active_user_count": 100,
-                                          "id": "lic-1",
-                                          "previous_user_count": 90,
-                                          "trueup_quantity": 7,
-                                          "trueup_from": "2026-01-01",
-                                          "trueup_to": "2026-06-30",
-                                          "trueup_period_seat_count": 93,
-                                          "subscription_id": "sub-99",
-                                          "subscription_name": "Acme Ultimate",
-                                          "trial": true,
-                                          "reconciliation_completed": false,
-                                          "add_ons": {
-                                            "GitLab_Auditor_User": 1
-                                          },
-                                          "add_on_products": {
-                                            "duo_pro": [
-                                              {
-                                                "quantity": 30,
-                                                "started_on": "2026-01-01",
-                                                "expires_on": "2027-01-01",
-                                                "purchase_xid": "purchase-pro-1",
-                                                "trial": false,
-                                                "future_purchase": "x"
-                                              },
-                                              {
-                                                "quantity": 5,
-                                                "started_on": "2026-06-01",
-                                                "expires_on": "2027-06-01",
-                                                "purchase_xid": "purchase-pro-2",
-                                                "trial": false
-                                              }
-                                            ],
-                                            "duo_enterprise": [
-                                              {
-                                                "quantity": 20,
-                                                "started_on": "2026-10-01",
-                                                "expires_on": "2027-10-01",
-                                                "purchase_xid": "purchase-ent-1",
-                                                "trial": true
-                                              }
-                                            ],
-                                            "duo_core": [
-                                              {
-                                                "quantity": 15,
-                                                "started_on": "2028-01-01",
-                                                "expires_on": "2029-01-01",
-                                                "trial": false
-                                              }
-                                            ]
-                                          },
-                                          "future_restriction": "kept",
-                                          "github_continuous_sync": 100
-                                        }
-                                      }
-                                      """;
 }

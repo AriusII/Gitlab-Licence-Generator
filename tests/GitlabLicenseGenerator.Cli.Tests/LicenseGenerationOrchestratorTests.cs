@@ -1,6 +1,3 @@
-using GitlabLicenseGenerator.Cli;
-using GitlabLicenseGenerator.Core.Licensing.Configuration;
-
 namespace GitlabLicenseGenerator.Cli.Tests;
 
 public sealed class LicenseGenerationOrchestratorTests

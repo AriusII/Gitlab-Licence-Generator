@@ -15,17 +15,17 @@ public sealed class LicenseRestrictions
     public string? SubscriptionId { get; set; }
     public string? SubscriptionName { get; set; }
 
-    public Dictionary<string, int> FeatureUserCounts { get; init; } = new(StringComparer.Ordinal);
+    public Dictionary<string, int> FeatureUserCounts { get; init; } = [with(StringComparer.Ordinal)];
 
     public bool Trial { get; set; }
 
     public bool ReconciliationCompleted { get; set; } = true;
 
-    public Dictionary<string, int> AddOns { get; init; } = new(StringComparer.Ordinal);
+    public Dictionary<string, int> AddOns { get; init; } = [with(StringComparer.Ordinal)];
 
-    public Dictionary<string, List<LicenseAddOnPurchase>> AddOnProducts { get; init; } = new(StringComparer.Ordinal);
+    public Dictionary<string, List<LicenseAddOnPurchase>> AddOnProducts { get; init; } = [with(StringComparer.Ordinal)];
 
-    public Dictionary<string, JsonElement> UnknownFields { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, JsonElement> UnknownFields { get; } = [with(StringComparer.Ordinal)];
 
     public int Count => 2 + FeatureUserCounts.Count;
 }

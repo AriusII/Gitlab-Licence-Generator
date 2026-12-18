@@ -1,7 +1,3 @@
-using GitlabLicenseGenerator.Core.Licensing.Catalogs;
-using GitlabLicenseGenerator.Core.Licensing.Configuration;
-using GitlabLicenseGenerator.Core.Licensing.Models;
-
 namespace GitlabLicenseGenerator.Core.Licensing.Services;
 
 public static class LicenseFactory

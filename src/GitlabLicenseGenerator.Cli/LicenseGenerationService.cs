@@ -1,5 +1,3 @@
-using GitlabLicenseGenerator.Core.Licensing.Configuration;
-
 namespace GitlabLicenseGenerator.Cli;
 
 internal sealed class LicenseGenerationService(

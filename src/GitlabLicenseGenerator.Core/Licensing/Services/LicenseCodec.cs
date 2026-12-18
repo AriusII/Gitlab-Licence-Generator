@@ -1,10 +1,3 @@
-using GitlabLicenseGenerator.Core.Crypto.Abstractions;
-using GitlabLicenseGenerator.Core.Crypto.Exceptions;
-using GitlabLicenseGenerator.Core.Crypto.Services;
-using GitlabLicenseGenerator.Core.Licensing.Configuration;
-using GitlabLicenseGenerator.Core.Licensing.Models;
-using LicenseBoundary = GitlabLicenseGenerator.Core.Crypto.Serialization.LicenseBoundary;
-
 namespace GitlabLicenseGenerator.Core.Licensing.Services;
 
 public static class LicenseCodec

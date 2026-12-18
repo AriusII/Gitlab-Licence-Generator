@@ -1,14 +1,9 @@
-using GitlabLicenseGenerator.Core.Crypto.Exceptions;
-using GitlabLicenseGenerator.Core.Crypto.Keys;
-using GitlabLicenseGenerator.Core.Licensing.Configuration;
-using GitlabLicenseGenerator.Core.Licensing.Services;
-using System.Text;
-
 namespace GitlabLicenseGenerator.Cli;
 
 internal sealed class LicenseGenerationOrchestrator
 {
-    public static LicenseGenerationExitCode Generate(LicenseGenerationOptions options, TextWriter output, TextWriter error)
+    public static LicenseGenerationExitCode Generate(LicenseGenerationOptions options, TextWriter output,
+        TextWriter error)
     {
         try
         {
@@ -35,7 +30,8 @@ internal sealed class LicenseGenerationOrchestrator
             {
                 privateKey.ImportFromPem(File.ReadAllText(privateKeyPath));
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CryptographicException or ArgumentException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CryptographicException
+                                           or ArgumentException)
             {
                 error.WriteLine($"[!] failed to load private key from {privateKeyPath}: {ex.Message}");
                 return LicenseGenerationExitCode.KeyLoadFailed;
@@ -59,7 +55,8 @@ internal sealed class LicenseGenerationOrchestrator
 
             if (!string.IsNullOrWhiteSpace(plainLicensePath))
             {
-                if (!TryWriteFileAtomically(plainLicensePath!, LicenseCodec.ToJson(license, true), error, out var plainWriteCode))
+                if (!TryWriteFileAtomically(plainLicensePath!, LicenseCodec.ToJson(license, true), error,
+                        out var plainWriteCode))
                     return plainWriteCode;
                 output.WriteLine($"[*] wrote plaintext license to {plainLicensePath}");
             }
@@ -99,7 +96,7 @@ internal sealed class LicenseGenerationOrchestrator
 
     private static List<string> ValidateOptions(LicenseGenerationOptions options)
     {
-        var errors = new List<string>();
+        List<string> errors = [];
         if (string.IsNullOrWhiteSpace(options.PublicKeyPath))
             errors.Add("License:PublicKeyPath must not be empty.");
         if (string.IsNullOrWhiteSpace(options.PrivateKeyPath))
@@ -235,13 +232,9 @@ internal sealed class LicenseGenerationOrchestrator
             }
 
             if (File.Exists(fullPath))
-            {
                 File.Replace(tempPath, fullPath, null);
-            }
             else
-            {
                 File.Move(tempPath, fullPath);
-            }
 
             exitCode = LicenseGenerationExitCode.Success;
             return true;

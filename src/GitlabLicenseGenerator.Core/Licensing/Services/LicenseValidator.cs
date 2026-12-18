@@ -1,13 +1,10 @@
-using GitlabLicenseGenerator.Core.Licensing.Catalogs;
-using GitlabLicenseGenerator.Core.Licensing.Models;
-
 namespace GitlabLicenseGenerator.Core.Licensing.Services;
 
 public static class LicenseValidator
 {
     public static IReadOnlyList<string> Validate(License license)
     {
-        var errors = new List<string>();
+        List<string> errors = [];
 
         if (license.Licensee.Count == 0) errors.Add("licensee must be present");
 

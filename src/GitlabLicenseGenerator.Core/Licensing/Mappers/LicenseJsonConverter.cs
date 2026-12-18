@@ -1,5 +1,3 @@
-using GitlabLicenseGenerator.Core.Licensing.Models;
-
 namespace GitlabLicenseGenerator.Core.Licensing.Mappers;
 
 public sealed class LicenseJsonConverter : JsonConverter<License>
@@ -272,7 +270,7 @@ public sealed class LicenseJsonConverter : JsonConverter<License>
 
     private static List<LicenseAddOnPurchase> ReadAddOnPurchases(JsonElement arrayElement)
     {
-        var purchases = new List<LicenseAddOnPurchase>();
+        List<LicenseAddOnPurchase> purchases = [];
         if (arrayElement.ValueKind != JsonValueKind.Array)
             return purchases;
 

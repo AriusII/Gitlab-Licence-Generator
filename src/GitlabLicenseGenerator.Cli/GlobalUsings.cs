@@ -1,7 +1,12 @@
 ﻿global using System.Security.Cryptography;
+global using System.Text;
 global using GitlabLicenseGenerator.Cli;
 global using GitlabLicenseGenerator.Core.Crypto;
+global using GitlabLicenseGenerator.Core.Crypto.Exceptions;
+global using GitlabLicenseGenerator.Core.Crypto.Keys;
 global using GitlabLicenseGenerator.Core.Licensing;
+global using GitlabLicenseGenerator.Core.Licensing.Configuration;
+global using GitlabLicenseGenerator.Core.Licensing.Services;
 global using Microsoft.Extensions.DependencyInjection;
 global using Microsoft.Extensions.Hosting;
 global using Microsoft.Extensions.Logging;

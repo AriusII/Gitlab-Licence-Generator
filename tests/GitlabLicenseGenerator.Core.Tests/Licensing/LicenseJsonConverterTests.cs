@@ -1,3 +1,5 @@
+using License = GitlabLicenseGenerator.Core.Licensing.Models.License;
+
 namespace GitlabLicenseGenerator.Core.Tests.Licensing;
 
 public sealed class LicenseJsonConverterTests

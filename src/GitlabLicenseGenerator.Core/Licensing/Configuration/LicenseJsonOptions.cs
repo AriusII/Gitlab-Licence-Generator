@@ -1,5 +1,3 @@
-using GitlabLicenseGenerator.Core.Licensing.Mappers;
-
 namespace GitlabLicenseGenerator.Core.Licensing.Configuration;
 
 public static class LicenseJsonOptions

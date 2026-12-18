@@ -1,5 +1,3 @@
-using GitlabLicenseGenerator.Core.Licensing.Models;
-
 namespace GitlabLicenseGenerator.Core.Licensing.Services;
 
 public static class LicenseAddOnEntitlementService
@@ -20,7 +18,7 @@ public static class LicenseAddOnEntitlementService
         DateOnly? asOf = null)
     {
         var effectiveDate = asOf ?? DateOnly.FromDateTime(DateTime.UtcNow.Date);
-        var entitlements = new Dictionary<string, LicenseAddOnEntitlement>(StringComparer.Ordinal);
+        Dictionary<string, LicenseAddOnEntitlement> entitlements = [with(StringComparer.Ordinal)];
 
         if (restrictions is null)
             return entitlements;
@@ -40,7 +38,8 @@ public static class LicenseAddOnEntitlementService
                 Quantity = activePurchases.Sum(p => p.Quantity),
                 StartedOn = activePurchases.Min(p => p.StartedOn),
                 ExpiresOn = activePurchases.Max(p => p.ExpiresOn),
-                PurchaseXid = activePurchases.Select(p => p.PurchaseXid).FirstOrDefault(v => !string.IsNullOrWhiteSpace(v)),
+                PurchaseXid = activePurchases.Select(p => p.PurchaseXid)
+                    .FirstOrDefault(v => !string.IsNullOrWhiteSpace(v)),
                 Trial = activePurchases.All(p => p.Trial)
             };
         }

@@ -1,3 +1,5 @@
+using License = GitlabLicenseGenerator.Core.Licensing.Models.License;
+
 namespace GitlabLicenseGenerator.Core.Tests.Licensing;
 
 public sealed class LicenseValidatorTests
@@ -24,7 +26,7 @@ public sealed class LicenseValidatorTests
     public void Validate_EmptyLicensee_IsInvalid()
     {
         var license = ValidLicense();
-        license.Licensee = new Dictionary<string, string>();
+        license.Licensee = [];
 
         Assert.False(LicenseValidator.IsValid(license));
     }
@@ -83,7 +85,7 @@ public sealed class LicenseValidatorTests
     public void ValidateOrThrow_InvalidLicense_ThrowsWithErrors()
     {
         var license = ValidLicense();
-        license.Licensee = new Dictionary<string, string>();
+        license.Licensee = [];
 
         var exception = Assert.Throws<LicenseValidationException>(() => LicenseValidator.ValidateOrThrow(license));
         Assert.NotEmpty(exception.Errors);

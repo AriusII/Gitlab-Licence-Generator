@@ -12,5 +12,5 @@ public sealed class LicenseAddOnPurchase
 
     public bool Trial { get; set; }
 
-    public Dictionary<string, JsonElement> UnknownFields { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, JsonElement> UnknownFields { get; } = [with(StringComparer.Ordinal)];
 }

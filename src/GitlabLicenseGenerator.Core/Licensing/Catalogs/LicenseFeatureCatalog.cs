@@ -131,8 +131,8 @@ public static class LicenseFeatureCatalog
 
     private static string[] BuildFeatures(params IReadOnlyList<string>[] lists)
     {
-        var merged = new List<string>();
-        var seen = new HashSet<string>(StringComparer.Ordinal);
+        List<string> merged = [];
+        HashSet<string> seen = [with(StringComparer.Ordinal)];
 
         foreach (var list in lists)
         foreach (var value in list)
