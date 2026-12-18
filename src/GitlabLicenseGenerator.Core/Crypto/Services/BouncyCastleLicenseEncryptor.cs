@@ -88,7 +88,7 @@ public sealed class BouncyCastleLicenseEncryptor : ILicenseEncryptor
 
         var ciphertext = Aes128Cbc.Encrypt(aesKey, aesIv, Encoding.UTF8.GetBytes(newPlaintextJson));
 
-        var newEnvelope = new LicenseEnvelope(Convert.ToBase64String(ciphertext), envelope.Key, envelope.Iv);
+        var newEnvelope = envelope with { Data = Convert.ToBase64String(ciphertext) };
         var newEnvelopeJson = JsonSerializer.SerializeToUtf8Bytes(newEnvelope);
         return Convert.ToBase64String(newEnvelopeJson);
     }

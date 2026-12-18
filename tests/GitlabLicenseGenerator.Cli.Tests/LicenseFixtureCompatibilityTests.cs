@@ -1,11 +1,3 @@
-using System.Security.Cryptography;
-using System.Text.Json;
-using GitlabLicenseGenerator.Core.Crypto;
-using GitlabLicenseGenerator.Core.Crypto.Services;
-using GitlabLicenseGenerator.Core.Licensing;
-using GitlabLicenseGenerator.Core.Licensing.Services;
-using Xunit;
-
 namespace GitlabLicenseGenerator.Cli.Tests;
 
 /// <summary>

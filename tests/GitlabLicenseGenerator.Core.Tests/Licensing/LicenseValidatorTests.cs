@@ -1,8 +1,3 @@
-using GitlabLicenseGenerator.Core.Licensing;
-using GitlabLicenseGenerator.Core.Licensing.Models;
-using GitlabLicenseGenerator.Core.Licensing.Services;
-using Xunit;
-
 namespace GitlabLicenseGenerator.Core.Tests.Licensing;
 
 public sealed class LicenseValidatorTests
