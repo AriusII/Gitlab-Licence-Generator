@@ -83,8 +83,10 @@ Generate a license from your browser, with no local .NET or Docker setup:
 
 1. `workflow_dispatch` requires write access to the repository, so if you're not a collaborator here, **fork this repository first**, then open the **Actions** tab on your fork (enable workflows if prompted — a one-time step on a fresh fork).
 2. Open **Actions > CI/CD > Run workflow**.
-3. Fill in whichever fields you want to change — name, company, email, plan, user count, expiry year, add-ons, or check "regenerate keys" for your own unique key pair instead of the shared default one — and leave the rest at their defaults.
-4. Run it, then download the `gitlab-license` artifact from the finished run: it contains the license, its plaintext JSON, and the matching public key. **Download it right away** — it expires after 1 day (GitHub's minimum retention), same as the daily scheduled run below.
+3. Fill in whichever fields you want to change — name, company, email, plan, user count, expiry year, add-ons, whether to include the plaintext JSON, or check "regenerate keys" for your own unique key pair instead of the shared default one — and leave the rest at their defaults.
+4. Run it, then download the `gitlab-license` artifact from the finished run: it always contains the encrypted license plus the matching public key, and includes plaintext `license.json` only if you left that option enabled. **Download it right away** — it expires after 1 day (GitHub's minimum retention), same as the daily scheduled run below.
+
+There is no native GitHub repository setting that lets arbitrary external users run `workflow_dispatch` on this upstream repo without write access. The safe/public model is exactly the fork flow above: run the workflow in your own fork, with no write access to this upstream repository required.
 
 This same workflow also runs automatically every day at 09:00 UTC with default settings — that scheduled run exercises the pipeline, it isn't a distribution channel, so use steps 1–4 above for a license you actually intend to install.
 

@@ -83,8 +83,10 @@ Générez une licence depuis votre navigateur, sans installation locale de .NET 
 
 1. `workflow_dispatch` nécessite un accès en écriture au dépôt : si vous n'êtes pas collaborateur ici, **forkez d'abord ce dépôt**, puis ouvrez l'onglet **Actions** de votre fork (activez les workflows si demandé — une étape à faire une seule fois sur un fork tout neuf).
 2. Ouvrez **Actions > CI/CD > Run workflow**.
-3. Renseignez les champs que vous souhaitez modifier — nom, société, email, plan, nombre d'utilisateurs, année d'expiration, add-ons, ou cochez « regenerate keys » pour obtenir votre propre paire de clés unique au lieu de la paire par défaut partagée — et laissez les autres à leur valeur par défaut.
-4. Lancez le workflow, puis téléchargez l'artefact `gitlab-license` depuis l'exécution terminée : il contient la licence, son JSON en clair, et la clé publique correspondante. **Téléchargez-le immédiatement** — il expire au bout d'1 jour (la rétention minimale de GitHub), comme l'exécution planifiée quotidienne ci-dessous.
+3. Renseignez les champs que vous souhaitez modifier — nom, société, email, plan, nombre d'utilisateurs, année d'expiration, add-ons, choix d'inclure ou non le JSON en clair, ou cochez « regenerate keys » pour obtenir votre propre paire de clés unique au lieu de la paire par défaut partagée — et laissez les autres à leur valeur par défaut.
+4. Lancez le workflow, puis téléchargez l'artefact `gitlab-license` depuis l'exécution terminée : il contient toujours la licence chiffrée et la clé publique correspondante, et inclut `license.json` en clair uniquement si vous avez laissé cette option activée. **Téléchargez-le immédiatement** — il expire au bout d'1 jour (la rétention minimale de GitHub), comme l'exécution planifiée quotidienne ci-dessous.
+
+Il n'existe pas de paramètre natif GitHub permettant à des utilisateurs externes arbitraires de lancer `workflow_dispatch` sur ce dépôt amont sans accès en écriture. Le modèle public/sûr est donc exactement ce flux par fork : exécuter le workflow dans son propre fork, sans aucun accès en écriture requis sur ce dépôt amont.
 
 Ce même workflow s'exécute aussi automatiquement chaque jour à 09:00 UTC avec les paramètres par défaut — cette exécution planifiée sert à faire tourner le pipeline, ce n'est pas un canal de distribution : utilisez donc les étapes 1 à 4 ci-dessus pour obtenir une licence que vous comptez réellement installer.
 
