@@ -5,7 +5,11 @@
 <p align="center">
   <a href="README.md">English</a> |
   <a href="lang/README_FR.md">Français</a> |
-  <a href="lang/README_RU.md">Russian</a>
+  <a href="lang/README_RU.md">Russian</a> |
+  <a href="lang/README_DE.md">Deutsch</a> |
+  <a href="lang/README_ZH.md">中文</a> |
+  <a href="lang/README_KO.md">한국어</a> |
+  <a href="lang/README_JA.md">日本語</a>
 </p>
 
 </div>
@@ -23,6 +27,18 @@ It does exactly one thing: produce an RSA key pair and a `.gitlab-license` file 
 **Configuration is settings-only, not CLI flags.** Everything is controlled by `appsettings.json` (bundled with the tool) and, for automation, environment variables. There are no command-line options to learn.
 
 > Feature/add-on set verified against gitlab-org/gitlab's `ee/app/models/gitlab_subscriptions/features.rb` (master / 19.x line).
+
+## Published profile (default target)
+
+By default, this project is configured to generate a **GitLab EE Ultimate 19.6.4-compatible offline license profile** with:
+
+- maximum feature coverage for Ultimate,
+- maximum seat count (`2147483647`),
+- long-term expiration (`2500-04-01`),
+- all supported seat-based add-ons enabled (`restrictions.add_on_products`),
+- cloud/offline-cloud licensing flags set for offline self-managed compatibility.
+
+This is the profile intended for publication and default CI/CD generation.
 
 ## Get a license
 
@@ -89,6 +105,14 @@ Generate a license from your browser, with no local .NET or Docker setup:
 There is no native GitHub repository setting that lets arbitrary external users run `workflow_dispatch` on this upstream repo without write access. The safe/public model is exactly the fork flow above: run the workflow in your own fork, with no write access to this upstream repository required.
 
 This same workflow also runs automatically every day at 09:00 UTC with default settings — that scheduled run exercises the pipeline, it isn't a distribution channel, so use steps 1–4 above for a license you actually intend to install.
+
+## CI/CD and Docker readiness
+
+- **CI/CD**: `.github/workflows/ci.yml` runs restore, build, analyzer/format checks, vulnerability audit, tests, OpenSSL interop checks, and Docker image build.
+- **Manual customization**: `workflow_dispatch` supports plan, seat count, expiry year, add-ons toggle, plaintext JSON toggle, and key regeneration toggle.
+- **Artifacts**: generated artifact contains `result.gitlab-license`, `public.key`, and optionally `license.json` (if enabled).
+- **Private key handling**: private key is never uploaded as an artifact.
+- **Docker**: `docker-compose.yml` and `Dockerfile` are ready for one-shot generation with mounted `keys/` and `output/`.
 
 ## Configuration
 

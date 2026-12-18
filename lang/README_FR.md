@@ -5,7 +5,11 @@
 <p align="center">
   <a href="../README.md">English</a> |
   Français |
-  <a href="README_RU.md">Russian</a>
+  <a href="README_RU.md">Russian</a> |
+  <a href="README_DE.md">Deutsch</a> |
+  <a href="README_ZH.md">中文</a> |
+  <a href="README_KO.md">한국어</a> |
+  <a href="README_JA.md">日本語</a>
 </p>
 
 </div>
