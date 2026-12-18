@@ -67,7 +67,7 @@ docker run --rm \
 
 Without mounting `./keys`, the container just uses its baked-in default key pair (deterministic, same every run). Mount `./keys` only if you want to persist a *regenerated* pair of your own across runs (see `RegenerateKeys` below) — otherwise it's optional. Either way, every run copies the public key it used into `./output/` next to the generated license — that's the only key material GitLab itself needs; the private key stays under `./keys/`.
 
-### Option C — from source (.NET 10 SDK required)
+### Option C — from source (.NET 11 SDK required)
 
 ```bash
 git clone https://github.com/Lakr233/GitLab-License-Generator.git
@@ -191,9 +191,9 @@ docker compose -f examples/docker-compose.gitlab-ee-19.3.yml up -d
 - **`GitlabLicenseGenerator.Core/Crypto`** — RSA key generation and the license encryption envelope (GitLab encrypts its license JSON with an RSA/AES scheme; the public half ships with GitLab, the private half stays with whoever issues licenses).
 - **`GitlabLicenseGenerator.Core/Licensing`** — builds, validates, serializes and exports the license:
   - `LicenseFeatureCatalog` — every EE Ultimate feature symbol GitLab's own `FEATURES_BY_PLAN` maps to the `ultimate` plan.
-  - `LicenseAddOnCatalog` / `LicenseAddOnPurchase` — the seat-based add-on mechanism (`restrictions.add_on_products`) granting GitLab Duo Pro, Duo Enterprise, Duo with Amazon Q, Duo Core, Duo Agent Platform Self-Hosted, GitLab Credits, Secrets Manager and Flex Offline. This only provisions on an **offline cloud license** (`cloud_licensing_enabled` + `offline_cloud_licensing_enabled`, both always set by this tool).
+  - `LicenseAddOnCatalog` / `LicenseAddOnPurchase` — the seat-based add-on mechanism (`restrictions.add_on_products`) granting GitLab Duo Pro, Duo Enterprise, Duo with Amazon Q, Duo Core, Duo Agent Platform Self-Hosted, GitLab Credits, Secrets Manager, Flex Offline and Orbit Promo. This only provisions on an **offline cloud license** (`cloud_licensing_enabled` + `offline_cloud_licensing_enabled`, both always set by this tool).
   - `LicenseFactory` — combines the above into one maximal-permissions `License`.
-  - `LicenseValidator` / `LicenseCodec` / `LicenseJsonConverter` — validation, GitLab-compatible JSON shape, encryption/export.
+  - `LicenseValidator` / `LicenseCodec` / `LicenseJsonConverter` — validation, GitLab-compatible JSON shape (including safe unknown-field round-tripping), encryption/export.
 
 ## Troubleshooting
 

@@ -67,7 +67,7 @@ docker run --rm \
 
 Sans monter `./keys`, le conteneur utilise simplement sa paire de clés par défaut intégrée (déterministe, identique à chaque exécution). Ne montez `./keys` que si vous souhaitez conserver, d'une exécution à l'autre, une paire *régénérée* qui vous soit propre (voir `RegenerateKeys` ci-dessous) — sinon, ce montage est facultatif. Dans tous les cas, chaque exécution copie la clé publique utilisée dans `./output/`, à côté de la licence générée — c'est la seule clé dont GitLab a besoin ; la clé privée reste sous `./keys/`.
 
-### Option C — depuis les sources (SDK .NET 10 requis)
+### Option C — depuis les sources (SDK .NET 11 requis)
 
 ```bash
 git clone https://github.com/Lakr233/GitLab-License-Generator.git

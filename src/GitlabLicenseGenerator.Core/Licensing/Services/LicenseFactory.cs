@@ -11,23 +11,23 @@ public static class LicenseFactory
 
     public static License Create(LicenseGenerationOptions options)
     {
+        var plan = LicensePlanCatalog.Normalize(options.Plan);
         var expiresAt = new DateOnly(options.ExpireYear, 4, 1);
 
         var restrictions = new LicenseRestrictions
         {
-            Plan = options.Plan,
+            Plan = plan,
             ActiveUserCount = options.UserCount,
             Trial = false,
             ReconciliationCompleted = true
         };
 
-        foreach (var feature in LicenseFeatureCatalog.UltimateFeatures)
+        foreach (var feature in LicenseFeatureCatalog.FeaturesForPlan(plan))
             restrictions.FeatureUserCounts[feature] = options.UserCount;
 
         // Legacy pre-"plan" add-on codes some older GitLab code paths still check directly.
-        restrictions.AddOns["GitLab_Auditor_User"] = 1;
-        restrictions.AddOns["GitLab_FileLocks"] = 1;
-        restrictions.AddOns["GitLab_Geo"] = 1;
+        foreach (var (addOnName, count) in LicenseAddOnCatalog.LegacyAddOns)
+            restrictions.AddOns[addOnName] = count;
 
         if (!options.IncludeAddOns)
             return new License
@@ -52,7 +52,7 @@ public static class LicenseFactory
 
                 Restrictions = restrictions
             };
-        foreach (var addOn in LicenseAddOnCatalog.AllAddOns)
+        foreach (var addOn in LicenseAddOnCatalog.AllAddOnProducts)
             restrictions.AddOnProducts[addOn] =
             [
                 new LicenseAddOnPurchase
